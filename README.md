@@ -128,8 +128,9 @@ timeout, annullamento) lo manda l'ultimo step del workflow. Un video alla volta
 
 ## Varianti e stili
 
-Ogni video ha una variante con nove dimensioni: `musica`, `luce`, `apertura`, `stile`, `gancio`,
-`chiusura`, `gancioTesto`, `durata`, `ambiente` (il set del fumetto 2D). La pipeline la sceglie deterministica dallo slug (FNV-1a con
+Ogni video ha una variante con queste dimensioni: `musica`, `luce`, `apertura`, `stile`, `gancio`,
+`chiusura`, `gancioTesto`, `durata`, e quelle del fumetto 2D: `ambiente`, `spiega`, `ascolta`, `vestiti`,
+`montaggio`, `lato`, `cartello`. La pipeline la sceglie deterministica dallo slug (FNV-1a con
 rimescolamento finale, `improntaMescolata`), fra i
 valori non usati dagli ultimi video dello storico. Quanti video escludono dipende dalla dimensione
 (`PROFONDITA`): `stile` e `gancio` gli ultimi 2 (non una rotazione fissa, che diventerebbe un ciclo
@@ -171,24 +172,29 @@ Dal 2 dicembre 2026 lo stile attivo è uno solo, **fumetto** (prima `cronaca`). 
 costruiti e si possono forzare con `--variante=stile:…`.
 
 **fumetto** (`stili/fumetto.ts`, `src/illustrato/fumetto2d/`): il cast disegnato a inchiostro e retino
-(Bea, Teo, la nonna) recita tutto il video in un solo set, al posto delle scene. `Notizia` con `set:
-"fumetto"` monta `VideoFumetto` per tutta la durata e tiene voce, musica, sottotitoli, logo e nastro.
-- **Regia** (`regia.ts`, testata): tutta dal copione, niente di nuovo da chiedere a Claude. Chi ascolta
-  è la nonna se la storia parla di pensioni, INPS, Poste o anziani, altrimenti Bea o Teo dallo slug; chi
-  spiega è l'altro. La prima frase è larga, chi ascolta col telefono e la faccia dell'emozione del
-  video; `allarme`, `rischio` e `reperto` inquadrano chi ascolta; le frasi col dato inquadrano chi
-  spiega, alternate col largo; l'ultima è chi spiega rivolto a chi guarda.
-- **Set**: `cucina`, `soggiorno` o `strada`, dalla dimensione `ambiente` della variante (due video di
-  fila mai nello stesso).
-- **Voce**: la bocca di chi spiega segue l'inviluppo della clip e si arrotonda sulle vocali delle parole
-  di `timing.json` (`boccaVoce.ts`); le sopracciglia si alzano sulle sillabe forti, la mano aperta batte
-  gli accenti.
-- **Cartelli** (`Cartello.tsx`): il dato della frase in un riquadro di carta, bordo a inchiostro e ombra a
-  retino, con gli stessi campi che le scene grafiche mettevano a schermo (numero, data, passi, SMS…). Il
-  gancio ha il suo cartello pieno al fotogramma 0, l'anteprima del Reel. La domanda finale sta nella
-  nuvoletta di chi la fa, senza sottotitolo. Cartelli e nuvoletta stanno sotto il logo (`y ≥ 410`) e la
-  camera abbassa la testa inquadrata sotto il cartello; il controllo d'impaginazione li misura
-  (`data-impaginazione="cartello"`, `"nuvoletta"`).
+recita tutto il video in un solo set, al posto delle scene. `Notizia` con `set: "fumetto"` monta
+`VideoFumetto` per tutta la durata e tiene voce, musica, sottotitoli, logo e nastro. La tavola di controllo
+del cast è la composizione `tavola-cast`.
+- **Cast** (`cast.ts`): spiegano Teo e Marco (la voce ElevenLabs è maschile: chi parla è sempre un uomo);
+  ascoltano Bea, Luca, Anna e la nonna. `vestitoDi` cambia maglia e pantaloni secondo la dimensione `vestiti`.
+- **Set**: cucina, soggiorno, strada, sportello (banca o posta), bar, ufficio.
+- **Contesto** (`contesto.ts`, testato): letto il copione, la pipeline sceglie set e chi ascolta dalle parole
+  dell'articolo (`adattaAllaStoria` in `pipeline/main.ts`), fra quelli non usati di recente (il set negli
+  ultimi 2 video, chi ascolta nell'ultimo). La nonna compare solo per storie di pensionati e anziani (anche
+  di fila), lo sportello solo per banche e poste. Chi spiega, vestiti, montaggio, lato e cartello ruotano
+  dallo slug e dallo storico come le altre dimensioni.
+- **Regia** (`regia.ts`, testata): quattro schemi (`montaggio`). `classico` apre largo e alterna chi spiega
+  e il largo; `reazione` apre sulla faccia di chi riceve la notizia; `dialogo` alterna campo e controcampo;
+  `diretto` apre con chi spiega che dice il gancio in camera. In tutti, `allarme`, `rischio` e `reperto`
+  inquadrano chi ascolta col telefono e la domanda finale è chi spiega rivolto a chi guarda; due strette
+  uguali di fila diventano un largo. `lato: destra` specchia il set (non lo sportello, che ha scritte).
+- **Voce**: la bocca di chi spiega segue l'inviluppo della clip e si arrotonda sulle vocali delle parole di
+  `timing.json` (`boccaVoce.ts`); le sopracciglia si alzano sulle sillabe forti, la mano aperta batte gli accenti.
+- **Cartelli** (`Cartello.tsx`): il dato della frase con gli stessi campi che le scene grafiche mettevano a
+  schermo, in tre modi (`cartello`): carta al centro col nastro giallo, post-it a sinistra con la puntina,
+  scheda azzurra a destra col nastro rosso. Il gancio ha il suo cartello pieno al fotogramma 0; la domanda
+  finale sta nella nuvoletta, senza sottotitolo. Stanno sotto il logo (`y ≥ 410`), la camera abbassa la testa
+  inquadrata sotto il cartello, e il controllo d'impaginazione li misura.
 
 Gli stili di prima: `scrivania`, `studio`, `notte`, `schermo`, `cronaca`.
 

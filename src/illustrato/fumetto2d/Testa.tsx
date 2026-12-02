@@ -1,5 +1,7 @@
 import type { Lineamenti } from "../modelli/testa/lineamenti";
+import { CapelliCaschetto } from "./CapelliCaschetto";
 import { CapelliCorti } from "./CapelliCorti";
+import { CapelliLisci } from "./CapelliLisci";
 import { CapelliRaccolti } from "./CapelliRaccolti";
 import type { P } from "./forme";
 import { mossa, traccia } from "./forme";
@@ -95,7 +97,15 @@ type Strato = "dietro" | "davanti";
 // l'ombra che i capelli fanno sulla fronte; con la fronte scoperta sale sotto l'attaccatura
 const ombraFronte = (vista: Vista, dy: number) =>
   vista === "profilo" ? `M -10 ${-76 + dy} L 90 ${-76 + dy} L 90 ${-44 + dy} L -10 ${-44 + dy} Z` : `M -80 ${-60 + dy} L 80 ${-60 + dy} L 80 ${-38 + dy} L -80 ${-38 + dy} Z`;
-export type Pettinatura = "lunghi" | "corti" | "raccolti";
+export type Pettinatura = "lunghi" | "corti" | "raccolti" | "lisci" | "stempiati" | "caschetto";
+// le pettinature corte, tutte sopra il viso; i capelli lunghi hanno anche lo strato dietro e stanno qui sotto
+const CAPELLI: Record<Exclude<Pettinatura, "lunghi">, (vista: Vista, colore: string) => React.ReactNode> = {
+  corti: (vista, colore) => <CapelliCorti vista={vista} colore={colore} />,
+  raccolti: (vista, colore) => <CapelliRaccolti vista={vista} colore={colore} />,
+  lisci: (vista, colore) => <CapelliLisci vista={vista} colore={colore} />,
+  stempiati: (vista, colore) => <CapelliLisci vista={vista} colore={colore} stempiato />,
+  caschetto: (vista, colore) => <CapelliCaschetto vista={vista} colore={colore} />,
+};
 // la barba corta: un retino sulla mascella, sotto la bocca e sulle guance
 const BARBA: Record<Vista, string> = {
   fronte: "M -80 50 Q -50 76 -30 72 Q 0 66 30 72 Q 50 76 80 50 L 80 140 L -80 140 Z",
@@ -138,9 +148,9 @@ export const Testa: React.FC<{
       <g>
         {vista !== "profilo" && orecchie}
         {viso}
-        {pettinatura === "corti" ? <CapelliCorti vista={vista} colore={capelli} /> : <CapelliRaccolti vista={vista} colore={capelli} />}
-        {/* di profilo l'orecchio sta sopra i capelli della tempia */}
-        {vista === "profilo" && orecchie}
+        {CAPELLI[pettinatura](vista, capelli)}
+        {/* di profilo l'orecchio sta sopra i capelli della tempia; il caschetto lo copre */}
+        {vista === "profilo" && pettinatura !== "caschetto" && orecchie}
       </g>
     );
   }

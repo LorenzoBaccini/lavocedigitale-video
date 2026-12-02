@@ -1,11 +1,12 @@
-export const NOMI_STILI = ["scrivania", "studio", "notte", "schermo", "cronaca"] as const;
+export const NOMI_STILI = ["scrivania", "studio", "notte", "schermo", "cronaca", "fumetto"] as const;
 export type NomeStile = (typeof NOMI_STILI)[number];
 
 /** Come si passa da una scena all'altra. */
 export type Transizione = "taglio" | "spinta" | "lampo" | "scorrimento";
 export type Allineamento = "centro" | "sinistra";
-/** Il set delle scene 3D: la scrivania di rovere, il fondale continuo a tinta unita, il piano scuro di notte; lo schermo non e' 3D. */
-export type NomeSet = "scrivania" | "fondale" | "notturno" | "schermo";
+/** Il set delle scene 3D: la scrivania di rovere, il fondale continuo a tinta unita, il piano scuro di notte; lo schermo
+ * non e' 3D; il fumetto e' il cast 2D che recita tutto il video (`VideoFumetto`). */
+export type NomeSet = "scrivania" | "fondale" | "notturno" | "schermo" | "fumetto";
 /** Sotto le scene grafiche: un foglio sulla scrivania, un poster a tinta piena, il nero con la griglia, una scheda d'interfaccia. */
 export type Grafiche = "carta" | "poster" | "griglia" | "scheda";
 

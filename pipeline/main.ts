@@ -96,7 +96,7 @@ async function canale(nome: string, pubblica: () => Promise<{ ok: boolean; postI
 }
 
 export const rigaVariante = (v: Variante): string =>
-  [`stile ${v.stile}`, `gancio ${v.gancio}`, `chiusura ${v.chiusura}`, `gancio testo ${v.gancioTesto}`, `durata ${v.durata}`, `musica ${v.musica}`, `luce ${v.luce}`, `apertura ${v.apertura}`].join(" · ");
+  [`stile ${v.stile}`, `gancio ${v.gancio}`, `chiusura ${v.chiusura}`, `gancio testo ${v.gancioTesto}`, `durata ${v.durata}`, `musica ${v.musica}`, `luce ${v.luce}`, `apertura ${v.apertura}`, `set ${v.ambiente}`].join(" · ");
 
 export function resoconto(slug: string, esito: Esito): string {
   const t = esito.tempi;

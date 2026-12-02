@@ -53,7 +53,7 @@ test("stile e gancio evitano gli ultimi 2 video; gancio testo gli ultimi 3; chiu
 });
 
 test("la pipeline sceglie solo i valori attivi: stili, ganci, chiusure e durate non ancora costruiti restano fuori", () => {
-  assert.deepEqual(ATTIVI.stile, ["cronaca"], "la rubrica ha un solo stile, la sua firma");
+  assert.deepEqual(ATTIVI.stile, ["fumetto"], "la rubrica ha un solo stile, la sua firma");
   assert.deepEqual(ATTIVI.gancio, ["scena", "parola", "diviso"]);
   assert.deepEqual(ATTIVI.chiusura, ["cartolina"]);
   assert.deepEqual(ATTIVI.durata, ["corta", "media", "lunga"]);
@@ -144,4 +144,16 @@ test("le scelte delle dimensioni non vanno di pari passo", () => {
   const combinazioni = new Set(video.map((v) => [v.stile, v.gancio, v.durata, v.gancioTesto, v.chiusura].join("|")));
   const possibili = ATTIVI.stile.length * ATTIVI.gancio.length * ATTIVI.durata.length * ATTIVI.gancioTesto.length * ATTIVI.chiusura.length;
   assert.ok(combinazioni.size > 0.6 * possibili, `${combinazioni.size} combinazioni su ${possibili} di stile, gancio, durata, gancio testo e chiusura`);
+});
+
+test("il set del fumetto cambia a ogni video: in tre video di fila passano tutti e tre", () => {
+  const recenti: Partial<Variante>[] = [];
+  const visti: string[] = [];
+  for (const slug of ["truffa-sms-inps", "phishing-poste-pacco", "furto-dati-banca", "multa-agcom-operatore", "app-false-store"]) {
+    const v = scegliVariante(slug, recenti);
+    if (recenti[0]) assert.notEqual(v.ambiente, recenti[0].ambiente, slug);
+    visti.push(v.ambiente);
+    recenti.unshift(v);
+  }
+  assert.equal(new Set(visti.slice(0, 3)).size, 3);
 });

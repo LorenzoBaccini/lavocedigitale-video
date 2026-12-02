@@ -19,6 +19,7 @@ import { DURATA_SPINTA } from "./editoriale/transizione";
 import type { Variante } from "./editoriale/variante";
 import { varianteDi } from "./editoriale/variante";
 import { VarianteVideo } from "./editoriale/VarianteVideo";
+import { VideoFumetto } from "./illustrato/fumetto2d/VideoFumetto";
 import { costruisciLinea, livelloVoce } from "./linea";
 import { MisuraImpaginazione } from "./MisuraImpaginazione";
 import { Overlay } from "./Overlay";
@@ -45,6 +46,8 @@ export const Notizia: React.FC<PropsNotizia> = ({ storyboard, timing, audioBase,
   const spinta = (stile.transizione === "spinta" || scorrimento) && !misuraImpaginazione;
   const lampo = stile.transizione === "lampo" && !misuraImpaginazione;
   const ultima = storyboard.frasi.length - 1;
+  // il fumetto 2D recita tutto il video con un solo set: niente scene, spinte ne' lampi; restano voce e sovrimpressioni
+  const fumetto = stile.set === "fumetto";
   // chiusura integrata: niente scena finale, l'ultima di contenuto resta ferma sotto la fascia
   const ferma = scenaFerma(storyboard.frasi.map((fr) => fr.scena.tipo), aspetto.chiusura);
   return (
@@ -54,7 +57,14 @@ export const Notizia: React.FC<PropsNotizia> = ({ storyboard, timing, audioBase,
         <LivelloVoce.Provider value={livelloVoce(timing, linea, f)}>
           <AbsoluteFill style={{ background: stile.colori.fondo }}>
             <style>{fontsCss}</style>
-            {storyboard.frasi.map((frase, i) => {
+            {fumetto && <VideoFumetto storyboard={storyboard} timing={timing} linea={linea} />}
+            {fumetto &&
+              storyboard.frasi.map((_, i) => (
+                <Sequence key={i} from={linea.inizi[i]} durationInFrames={linea.durate[i]} layout="none">
+                  <Audio src={staticFile(`${audioBase}/${timing.clips[i].file}`)} />
+                </Sequence>
+              ))}
+            {!fumetto && storyboard.frasi.map((frase, i) => {
               // lo stile schermo non monta il set 3D: le scene del set hanno la loro resa a tutto quadro
               const Componente = ((stile.set === "schermo" ? SCENE_SCHERMO[frase.scena.tipo] : undefined) ?? SCENE[frase.scena.tipo]) as React.FC<PropsScena<Scena>> | undefined;
               const props = propsFrase(storyboard, timing, linea, i);

@@ -11,6 +11,8 @@ export const CHIUSURE = ["cartolina", "integrata"] as const;
 /** La famiglia del gancio scritto: il prompt la chiede a Claude (agent-video.md). */
 export const GANCI_TESTO = ["errore", "segreto", "posta", "smentita", "situazione"] as const;
 export const DURATE = ["corta", "media", "lunga"] as const;
+/** Il set del fumetto 2D: dove il cast recita la notizia. */
+export const AMBIENTI = ["cucina", "soggiorno", "strada"] as const;
 
 export type NomeLuce = (typeof LUCI)[number];
 export type NomeApertura = (typeof APERTURE)[number];
@@ -18,6 +20,7 @@ export type NomeGancio = (typeof GANCI)[number];
 export type NomeChiusura = (typeof CHIUSURE)[number];
 export type NomeGancioTesto = (typeof GANCI_TESTO)[number];
 export type NomeDurata = (typeof DURATE)[number];
+export type NomeAmbiente = (typeof AMBIENTI)[number];
 
 /** L'aspetto di un video: tutto cio' che la pipeline sceglie dallo slug, indipendente dal copione. */
 export interface Variante {
@@ -29,30 +32,33 @@ export interface Variante {
   chiusura: NomeChiusura;
   gancioTesto: NomeGancioTesto;
   durata: NomeDurata;
+  ambiente: NomeAmbiente;
 }
 
 export type Dimensione = keyof Variante;
 export type Valori = { [K in Dimensione]: readonly Variante[K][] };
 
 /** L'aspetto del video approvato (windows10): e' quello di chi non dichiara una variante. */
-export const VARIANTE_BASE: Variante = { musica: "caldo", luce: "calda", apertura: "classica", stile: "scrivania", gancio: "scena", chiusura: "cartolina", gancioTesto: "posta", durata: "media" };
+export const VARIANTE_BASE: Variante = { musica: "caldo", luce: "calda", apertura: "classica", stile: "scrivania", gancio: "scena", chiusura: "cartolina", gancioTesto: "posta", durata: "media", ambiente: "cucina" };
 
 /** Tutti i valori validi: le props e le opzioni del controllo d'impaginazione possono forzarne uno qualsiasi. */
-export const DIMENSIONI: Valori = { musica: NOMI_TEMI, luce: LUCI, apertura: APERTURE, stile: NOMI_STILI, gancio: GANCI, chiusura: CHIUSURE, gancioTesto: GANCI_TESTO, durata: DURATE };
+export const DIMENSIONI: Valori = { musica: NOMI_TEMI, luce: LUCI, apertura: APERTURE, stile: NOMI_STILI, gancio: GANCI, chiusura: CHIUSURE, gancioTesto: GANCI_TESTO, durata: DURATE, ambiente: AMBIENTI };
 
 // Solo i valori gia' costruiti, elencati a mano: un valore aggiunto a DIMENSIONI non va in produzione da solo.
 export const ATTIVI: Valori = {
   musica: NOMI_TEMI,
   luce: LUCI,
   apertura: APERTURE,
-  // dal 24 novembre i video sono solo di cronaca tech: lo stile e' la firma della rubrica, sempre lo stesso
-  stile: ["cronaca"],
+  // dal 24 novembre i video sono solo di cronaca tech: lo stile e' la firma della rubrica, sempre lo stesso; dal 2
+  // dicembre e' il fumetto 2D (il cast che recita), al posto della notte viola
+  stile: ["fumetto"],
   // dettaglio parte sul primo piano e scrive il gancio dopo: il fotogramma 0 deve gia' dirlo
   gancio: ["scena", "parola", "diviso"],
   // la fascia integrata scrive la domanda piccola in basso: il finale la vuole in grande
   chiusura: ["cartolina"],
   gancioTesto: GANCI_TESTO,
   durata: ["corta", "media", "lunga"],
+  ambiente: AMBIENTI,
 };
 
 /** Quanti video recenti escludono i loro valori; musica, luce e apertura n-1: in n video di fila passano tutte. */
@@ -65,6 +71,8 @@ export const PROFONDITA: { [K in Dimensione]: number } = {
   chiusura: 1,
   gancioTesto: 3,
   durata: 1,
+  // due video di fila non sono mai nello stesso set: in tre video passano tutti
+  ambiente: AMBIENTI.length - 1,
 };
 
 // I video pubblicati prima degli stili erano tutti scrivania: una voce senza stile lo esclude.

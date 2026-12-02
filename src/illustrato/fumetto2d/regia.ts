@@ -20,13 +20,17 @@ export interface Recita {
   cartello: boolean;
 }
 
-/** La regia del video: il set, chi spiega (la voce), chi ascolta (chi la truffa la riceve), la recita di ogni frase. */
+/** La regia del video: il set, chi spiega (ha la voce), chi ascolta (chi la truffa la riceve), la recita di ogni frase. */
 export interface Regia {
   ambiente: Ambiente;
   spiega: NomeCast;
   ascolta: NomeCast;
   frasi: Recita[];
 }
+
+// chi spiega ha la voce del video: la voce ElevenLabs (`VOCE_ID` in pipeline/voce-elevenlabs.ts) e' maschile, quindi e'
+// sempre Teo; cambiando voce va cambiato anche qui
+const spiega: NomeCast = "teo";
 
 // le parole che portano la storia in un posto o su una persona: dal testo delle frasi e dallo slug
 const ANZIANI = /pension|anzian|nonn|\binps\b|poste|over ?(6|7)0|invalidit/;
@@ -65,15 +69,15 @@ function ambienteDi(testo: string, seme: number): Ambiente {
 const scenaHaDato = (scena: Scena): boolean => scena.tipo === "gancio" || !SENZA_DATO.has(scena.tipo);
 
 /**
- * La regia di un video nel fumetto 2D, tutta dal copione: niente di nuovo da chiedere al copista. La prima frase e'
+ * La regia di un video nel fumetto 2D, tutta dal copione: niente di nuovo da chiedere al copista. Spiega Teo, che ha
+ * la voce; ascolta la nonna se la storia parla di anziani, altrimenti Bea. La prima frase e'
  * larga sui due, chi ascolta col telefono; le frasi in cui la notizia gli arriva addosso inquadrano lui; quelle col
  * dato inquadrano chi spiega, alternate col largo; la domanda finale e' chi spiega rivolto a chi guarda.
  */
 export function regiaDi(storyboard: Storyboard, ambiente?: Ambiente): Regia {
   const testo = `${storyboard.slug.replace(/-/g, " ")} ${storyboard.frasi.map((f) => f.testo).join(" ")}`.toLowerCase();
   const seme = semeDi(storyboard.slug);
-  const ascolta: NomeCast = ANZIANI.test(testo) ? "nonna" : scegli(["bea", "teo"] as const, seme);
-  const spiega: NomeCast = ascolta === "teo" ? "bea" : ascolta === "bea" ? "teo" : scegli(["teo", "bea"] as const, seme >> 1);
+  const ascolta: NomeCast = ANZIANI.test(testo) ? "nonna" : "bea";
   const reazione = storyboard.emozione ? REAZIONE[storyboard.emozione.tipo] : "sorpresa";
   const ultima = storyboard.frasi.length - 1;
   const frasi: Recita[] = [];

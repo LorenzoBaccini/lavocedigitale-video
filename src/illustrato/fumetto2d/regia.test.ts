@@ -20,9 +20,10 @@ test("una recita per frase: la prima larga col telefono, l'ultima rivolta a chi 
   assert.equal(r.frasi[r.frasi.length - 1].inquadratura, "fronte");
 });
 
-test("chi spiega e chi ascolta sono due persone diverse", () => {
+test("spiega sempre Teo, che ha la voce maschile del video; ascolta un'altra persona", () => {
   for (const nome of ["veloce", "reperti", "tutte-le-scene", "matrice-01", "matrice-07"]) {
     const r = regiaDi(leggi(nome));
+    assert.equal(r.spiega, "teo", nome);
     assert.notEqual(r.spiega, r.ascolta, nome);
   }
 });

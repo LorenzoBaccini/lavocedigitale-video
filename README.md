@@ -128,12 +128,12 @@ timeout, annullamento) lo manda l'ultimo step del workflow. Un video alla volta
 
 ## Varianti e stili
 
-Ogni video ha una variante con otto dimensioni: `musica`, `luce`, `apertura`, `stile`, `gancio`,
-`chiusura`, `gancioTesto`, `durata`. La pipeline la sceglie deterministica dallo slug (FNV-1a con
+Ogni video ha una variante con nove dimensioni: `musica`, `luce`, `apertura`, `stile`, `gancio`,
+`chiusura`, `gancioTesto`, `durata`, `ambiente` (il set del fumetto 2D). La pipeline la sceglie deterministica dallo slug (FNV-1a con
 rimescolamento finale, `improntaMescolata`), fra i
 valori non usati dagli ultimi video dello storico. Quanti video escludono dipende dalla dimensione
 (`PROFONDITA`): `stile` e `gancio` gli ultimi 2 (non una rotazione fissa, che diventerebbe un ciclo
-riconoscibile), `gancioTesto` gli ultimi 3, `chiusura` e `durata` l'ultimo, `musica`, `luce` e `apertura` n-1 (in n
+riconoscibile), `gancioTesto` gli ultimi 3, `chiusura` e `durata` l'ultimo, `musica`, `luce`, `apertura` e `ambiente` n-1 (in n
 video di fila passano tutte). Nello storico una voce senza `stile` vale `scrivania`: i video pubblicati
 prima degli stili lo erano. Per le altre dimensioni nuove un valore assente non esclude niente.
 
@@ -167,7 +167,30 @@ foglio di carta, il `Poster` o la `Griglia` (`grafiche: "carta" | "poster" | "gr
 `colori.segnoSuChiaro` sono il testo e il barrato sopra una superficie chiara del set (la pagina sullo schermo,
 le opzioni del telefono).
 
-Gli stili attivi sono quattro: `scrivania`, `studio`, `notte`, `schermo`.
+Dal 2 dicembre 2026 lo stile attivo è uno solo, **fumetto** (prima `cronaca`). Gli altri restano
+costruiti e si possono forzare con `--variante=stile:…`.
+
+**fumetto** (`stili/fumetto.ts`, `src/illustrato/fumetto2d/`): il cast disegnato a inchiostro e retino
+(Bea, Teo, la nonna) recita tutto il video in un solo set, al posto delle scene. `Notizia` con `set:
+"fumetto"` monta `VideoFumetto` per tutta la durata e tiene voce, musica, sottotitoli, logo e nastro.
+- **Regia** (`regia.ts`, testata): tutta dal copione, niente di nuovo da chiedere a Claude. Chi ascolta
+  è la nonna se la storia parla di pensioni, INPS, Poste o anziani, altrimenti Bea o Teo dallo slug; chi
+  spiega è l'altro. La prima frase è larga, chi ascolta col telefono e la faccia dell'emozione del
+  video; `allarme`, `rischio` e `reperto` inquadrano chi ascolta; le frasi col dato inquadrano chi
+  spiega, alternate col largo; l'ultima è chi spiega rivolto a chi guarda.
+- **Set**: `cucina`, `soggiorno` o `strada`, dalla dimensione `ambiente` della variante (due video di
+  fila mai nello stesso).
+- **Voce**: la bocca di chi spiega segue l'inviluppo della clip e si arrotonda sulle vocali delle parole
+  di `timing.json` (`boccaVoce.ts`); le sopracciglia si alzano sulle sillabe forti, la mano aperta batte
+  gli accenti.
+- **Cartelli** (`Cartello.tsx`): il dato della frase in un riquadro di carta, bordo a inchiostro e ombra a
+  retino, con gli stessi campi che le scene grafiche mettevano a schermo (numero, data, passi, SMS…). Il
+  gancio ha il suo cartello pieno al fotogramma 0, l'anteprima del Reel. La domanda finale sta nella
+  nuvoletta di chi la fa, senza sottotitolo. Cartelli e nuvoletta stanno sotto il logo (`y ≥ 410`) e la
+  camera abbassa la testa inquadrata sotto il cartello; il controllo d'impaginazione li misura
+  (`data-impaginazione="cartello"`, `"nuvoletta"`).
+
+Gli stili di prima: `scrivania`, `studio`, `notte`, `schermo`, `cronaca`.
 
 **scrivania** (`stili/scrivania.ts`): il video approvato (con `DETTAGLI_BASE` identico pixel per pixel). Scrivania di rovere con due oggetti di scena (vedi [I dettagli](#i-dettagli)), fogli di carta per
 le grafiche, Lora per i titoli e Inter per i testi, accento ambra, titoli centrati, transizione a taglio netto.

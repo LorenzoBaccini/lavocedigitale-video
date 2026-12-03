@@ -1,5 +1,6 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 
+import { VESTITI } from "../../editoriale/variante";
 import { useVariante } from "../../editoriale/VarianteVideo";
 import { ALTEZZA } from "../../impaginazione";
 import type { Linea } from "../../linea";
@@ -7,27 +8,33 @@ import type { Storyboard } from "../../storyboard/tipi";
 import type { Timing } from "../../timing";
 import type { Tappa } from "../modelli/movimento";
 import type { Detta } from "./boccaVoce";
+import { Bar } from "./Bar";
 import { Cartello, Nuvoletta } from "./Cartello";
-import { CAST } from "./cast";
+import { vestitoDi } from "./cast";
 import { Cucina } from "./Cucina";
 import { Pupazzo } from "./Pupazzo";
 import type { Ambiente, Inquadratura } from "./regia";
 import { regiaDi } from "./regia";
 import { Stanza } from "./Stanza";
 import { Retini } from "./stile";
+import { Sportello } from "./Sportello";
 import { Strada } from "./Strada";
+import { Ufficio } from "./Ufficio";
 import type { Vista } from "./Viso";
 
 /**
  * Dove stanno i due nel set: x di chi spiega (in piedi) e di chi ascolta, se chi ascolta e' seduto. Chi spiega guarda
  * verso chi ascolta: a sinistra di lui sta dritto, a destra si specchia.
  */
-const POSTI: Record<Ambiente, { spiega: number; ascolta: number; seduto: boolean; dy: number }> = {
-  cucina: { spiega: 200, ascolta: 770, seduto: true, dy: 0 },
-  soggiorno: { spiega: 300, ascolta: -480, seduto: true, dy: -20 },
-  strada: { spiega: 330, ascolta: -330, seduto: false, dy: 140 },
+const POSTI: Record<Ambiente, { spiega: number; ascolta: number; seduto: boolean; tavolo: boolean; dy: number }> = {
+  cucina: { spiega: 200, ascolta: 770, seduto: true, tavolo: true, dy: 0 },
+  ufficio: { spiega: 200, ascolta: 770, seduto: true, tavolo: true, dy: 0 },
+  soggiorno: { spiega: 300, ascolta: -480, seduto: true, tavolo: false, dy: -20 },
+  strada: { spiega: 330, ascolta: -330, seduto: false, tavolo: false, dy: 140 },
+  sportello: { spiega: -250, ascolta: 330, seduto: false, tavolo: false, dy: 120 },
+  bar: { spiega: -350, ascolta: 250, seduto: false, tavolo: false, dy: 120 },
 };
-const SET: Record<Ambiente, React.FC> = { cucina: Cucina, soggiorno: Stanza, strada: Strada };
+const SET: Record<Ambiente, React.FC> = { cucina: Cucina, soggiorno: Stanza, strada: Strada, sportello: Sportello, bar: Bar, ufficio: Ufficio };
 
 // dove sono gli occhi di chi sta in piedi e di chi e' seduto (il pupazzo seduto scende di 366)
 const OCCHI_IN_PIEDI = -1310;
@@ -66,12 +73,17 @@ function tappe<T>(inizi: number[], valori: T[]): Tappa<T>[] {
 export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; linea: Linea }> = ({ storyboard, timing, linea }) => {
   const f = useCurrentFrame();
   const { width, height } = useVideoConfig();
-  const regia = regiaDi(storyboard, useVariante().ambiente);
+  const variante = useVariante();
+  const regia = regiaDi(storyboard, variante);
+  const giro = VESTITI.indexOf(variante.vestiti);
+  // il set si specchia per mettere chi spiega dall'altra parte; lo sportello no, ha numeri e scritte
+  const specchiato = variante.lato === "destra" && regia.ambiente !== "sportello";
   const p = POSTI[regia.ambiente];
   const Set = SET[regia.ambiente];
   const i = Math.max(0, linea.inizi.findLastIndex((da) => f >= da));
   const recita = regia.frasi[i];
-  const cam = camera(recita.inquadratura, p, recita.cartello);
+  const c = camera(recita.inquadratura, p, recita.cartello);
+  const cam = { ...c, x: specchiato ? -c.x : c.x };
   const t = Math.min(1, (f - linea.inizi[i]) / Math.max(1, linea.durate[i]));
   const zoom = cam.zoom * (1 + 0.05 * t);
   const voce: Detta[] = timing.clips.map((c, k) => ({ da: linea.inizi[k], inviluppo: c.inviluppo, parole: c.parole }));
@@ -79,13 +91,13 @@ export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; li
   const ultima = storyboard.frasi.length - 1;
   const vistaSpiega: Vista[] = regia.frasi.map((x) => (x.inquadratura === "fronte" ? "fronte" : "tre4"));
   // chi ascolta seduto legge il telefono di lato, sul tavolo; poi si gira verso chi spiega
-  const vistaAscolta: Vista[] = regia.frasi.map((x) => (p.seduto && x.ascolta.posa === "telefono" && regia.ambiente === "cucina" ? "profilo" : "tre4"));
+  const vistaAscolta: Vista[] = regia.frasi.map((x) => (p.seduto && x.ascolta.posa === "telefono" && p.tavolo ? "profilo" : "tre4"));
   const scena = storyboard.frasi[i].scena;
   return (
     <AbsoluteFill style={{ background: "#f3e3b8" }}>
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <Retini />
-        <g transform={`translate(${width / 2} ${height / 2}) scale(${zoom}) translate(${-cam.x} ${-cam.y})`}>
+        <g transform={`translate(${width / 2} ${height / 2}) scale(${zoom}) translate(${-cam.x} ${-cam.y})${specchiato ? " scale(-1 1)" : ""}`}>
           <Set />
           <g transform={`translate(${p.ascolta} ${p.dy})`}>
             <Pupazzo
@@ -97,7 +109,7 @@ export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; li
               guarda={0.6}
               posa={tappe(linea.inizi, regia.frasi.map((x) => x.ascolta.posa))}
               espressione={tappe(linea.inizi, regia.frasi.map((x) => x.ascolta.espressione))}
-              {...CAST[regia.ascolta]}
+              {...vestitoDi(regia.ascolta, giro)}
             />
           </g>
           <g transform={`translate(${p.spiega} ${p.dy})`}>
@@ -109,12 +121,12 @@ export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; li
               posa={tappe(linea.inizi, regia.frasi.map((x) => x.spiega.posa))}
               espressione={tappe(linea.inizi, regia.frasi.map((x) => x.spiega.espressione))}
               voce={voce}
-              {...CAST[regia.spiega]}
+              {...vestitoDi(regia.spiega, giro)}
             />
           </g>
         </g>
       </svg>
-      {recita.cartello && <Cartello key={i} scena={scena} da={linea.inizi[i]} top={CARTELLO_TOP} />}
+      {recita.cartello && <Cartello key={i} scena={scena} da={linea.inizi[i]} top={CARTELLO_TOP} stile={variante.cartello} />}
       {i === ultima && <Nuvoletta testo={storyboard.frasi[i].testo} da={linea.inizi[i]} top={CARTELLO_TOP} />}
     </AbsoluteFill>
   );

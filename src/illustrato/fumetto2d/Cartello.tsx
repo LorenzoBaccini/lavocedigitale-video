@@ -1,6 +1,7 @@
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 import { paginaMese } from "../../editoriale/carta/calendario";
+import type { NomeCartello } from "../../editoriale/variante";
 import type { Scena } from "../../storyboard/tipi";
 import { ARCHIVO, ARCHIVO_BLACK } from "../../theme";
 import { INCHIOSTRO } from "./stile";
@@ -184,19 +185,29 @@ function Contenuto({ scena }: { scena: Scena }) {
  * (il numero, la data, i passi, l'SMS). Entra con un piccolo rimbalzo all'inizio della frase. `da` e' il frame in cui
  * comincia la frase.
  */
-export const Cartello: React.FC<{ scena: Scena; da: number; top: number }> = ({ scena, da, top }) => {
+// i tre modi del cartello, uno per video: carta al centro col nastro giallo, post-it a sinistra con la puntina,
+// scheda azzurra a destra col nastro rosso
+const MODI: Record<NomeCartello, { allinea: "center" | "flex-start" | "flex-end"; fondo: string; nastro?: { colore: string; lato: "left" | "right" }; puntina: boolean; giro: number; raggio: number }> = {
+  carta: { allinea: "center", fondo: CARTA, nastro: { colore: GIALLO, lato: "left" }, puntina: false, giro: -1.5, raggio: 10 },
+  postit: { allinea: "flex-start", fondo: "#fde68a", puntina: true, giro: 2, raggio: 2 },
+  scheda: { allinea: "flex-end", fondo: "#dcefff", nastro: { colore: ROSSO, lato: "right" }, puntina: false, giro: -2.5, raggio: 18 },
+};
+
+export const Cartello: React.FC<{ scena: Scena; da: number; top: number; stile?: NomeCartello }> = ({ scena, da, top, stile = "carta" }) => {
+  const modo = MODI[stile];
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   // il gancio e' pieno gia' al fotogramma 0 (l'anteprima del Reel); gli altri cartelli entrano con un rimbalzo
   const entra = scena.tipo === "gancio" ? 1 : spring({ frame: f - da - 4, fps, config: { damping: 12, stiffness: 160 } });
-  const giro = interpolate(entra, [0, 1], [-7, -1.5]);
+  const giro = interpolate(entra, [0, 1], [modo.giro * 4, modo.giro]);
   const messaggio = (scena.tipo === "allarme" && scena.notifica) || ((scena.tipo === "reperto" || scena.tipo === "gancio") && scena.messaggio);
   return (
-    <div style={{ position: "absolute", top, left: 90, right: 90, display: "flex", justifyContent: "center", transform: `rotate(${giro}deg) scale(${0.6 + 0.4 * entra})`, opacity: Math.min(1, entra * 2) }}>
-      <div data-impaginazione="cartello" style={{ position: "relative", minWidth: 700, maxWidth: 880 }}>
-        <div style={{ position: "absolute", inset: 0, transform: "translate(16px, 16px)", background: RETINO, borderRadius: messaggio ? 34 : 10 }} />
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10, padding: "34px 44px 38px", background: messaggio ? "#ffffff" : CARTA, border: `7px solid ${INCHIOSTRO}`, borderRadius: messaggio ? 34 : 10 }}>
-          {!messaggio && <div style={{ position: "absolute", top: -22, left: 30, width: 130, height: 30, background: GIALLO, border: `5px solid ${INCHIOSTRO}`, transform: "rotate(-4deg)" }} />}
+    <div style={{ position: "absolute", top, left: 90, right: 90, display: "flex", justifyContent: messaggio ? "center" : modo.allinea, transform: `rotate(${giro}deg) scale(${0.6 + 0.4 * entra})`, opacity: Math.min(1, entra * 2) }}>
+      <div data-impaginazione="cartello" style={{ position: "relative", minWidth: modo.allinea === "center" ? 700 : 600, maxWidth: modo.allinea === "center" ? 880 : 800 }}>
+        <div style={{ position: "absolute", inset: 0, transform: "translate(16px, 16px)", background: RETINO, borderRadius: messaggio ? 34 : modo.raggio }} />
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10, padding: "34px 44px 38px", background: messaggio ? "#ffffff" : modo.fondo, border: `7px solid ${INCHIOSTRO}`, borderRadius: messaggio ? 34 : modo.raggio }}>
+          {!messaggio && modo.nastro && <div style={{ position: "absolute", top: -22, [modo.nastro.lato]: 30, width: 130, height: 30, background: modo.nastro.colore, border: `5px solid ${INCHIOSTRO}`, transform: `rotate(${modo.nastro.lato === "left" ? -4 : 4}deg)` }} />}
+          {!messaggio && modo.puntina && <div style={{ position: "absolute", top: -20, left: "50%", marginLeft: -20, width: 40, height: 40, borderRadius: 20, background: ROSSO, border: `5px solid ${INCHIOSTRO}` }} />}
           <Contenuto scena={scena} />
         </div>
       </div>

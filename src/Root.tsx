@@ -6,12 +6,14 @@ import { ALTEZZA, LARGHEZZA } from "./impaginazione";
 import { costruisciLinea } from "./linea";
 import type { PropsNotizia } from "./Notizia";
 import { Notizia } from "./Notizia";
+import { TavolaCast } from "./illustrato/fumetto2d/TavolaCast";
 import { FPS } from "./theme";
 
 const props = { storyboard, timing, audioBase: "audio/fixture" };
 
 // Le props di default sono la fixture: lo studio parte senza argomenti, il render passa le sue con --props.
 export const RemotionRoot: React.FC = () => (
+  <>
   <Composition
     id="notizia"
     component={Notizia}
@@ -22,4 +24,6 @@ export const RemotionRoot: React.FC = () => (
     width={LARGHEZZA}
     height={ALTEZZA}
   />
+  <Composition id="tavola-cast" component={TavolaCast} durationInFrames={1} fps={FPS} width={2400} height={2000} />
+  </>
 );

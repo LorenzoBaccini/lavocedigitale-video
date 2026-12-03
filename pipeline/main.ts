@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import type { Variante } from "../src/editoriale/variante.ts";
 import { ATTIVI, scegliVariante, VARIANTE_BASE } from "../src/editoriale/variante.ts";
+import { adattaAllaStoria } from "../src/illustrato/fumetto2d/contesto.ts";
 import { costruisciLinea } from "../src/linea.ts";
 import type { PropsNotizia } from "../src/Notizia.tsx";
 import type { Storyboard } from "../src/storyboard/tipi.ts";
@@ -96,7 +97,7 @@ async function canale(nome: string, pubblica: () => Promise<{ ok: boolean; postI
 }
 
 export const rigaVariante = (v: Variante): string =>
-  [`stile ${v.stile}`, `gancio ${v.gancio}`, `chiusura ${v.chiusura}`, `gancio testo ${v.gancioTesto}`, `durata ${v.durata}`, `musica ${v.musica}`, `luce ${v.luce}`, `apertura ${v.apertura}`, `set ${v.ambiente}`].join(" · ");
+  [`stile ${v.stile}`, `gancio ${v.gancio}`, `chiusura ${v.chiusura}`, `gancio testo ${v.gancioTesto}`, `durata ${v.durata}`, `musica ${v.musica}`, `luce ${v.luce}`, `apertura ${v.apertura}`, `set ${v.ambiente}`, `cast ${v.spiega}+${v.ascolta}`, `montaggio ${v.montaggio}`].join(" · ");
 
 export function resoconto(slug: string, esito: Esito): string {
   const t = esito.tempi;
@@ -183,6 +184,9 @@ async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, e
     [storyboard, esito.tempi.storyboard] = await cronometra(() => dip.scriviStoryboard(articolo, sequenzeRecenti(storico), { durata: variante.durata, gancioTesto: variante.gancioTesto }));
     // lo slug decide i percorsi: vale quello dell'articolo
     storyboard = { ...storyboard, slug };
+    // set e chi ascolta li decide la storia, letto il copione: il posto e la persona di cui parla, non gli ultimi usati
+    variante = adattaAllaStoria(variante, storyboard, storico.recenti.map((v) => v.variante));
+    esito.variante = variante;
   } catch (e) {
     if (!(e instanceof StoryboardScartato)) throw e;
     Object.assign(esito, { stato: "saltato", motivo: e.motivo });

@@ -12,7 +12,18 @@ export const CHIUSURE = ["cartolina", "integrata"] as const;
 export const GANCI_TESTO = ["errore", "segreto", "posta", "smentita", "situazione"] as const;
 export const DURATE = ["corta", "media", "lunga"] as const;
 /** Il set del fumetto 2D: dove il cast recita la notizia. */
-export const AMBIENTI = ["cucina", "soggiorno", "strada"] as const;
+export const AMBIENTI = ["cucina", "soggiorno", "strada", "sportello", "bar", "ufficio"] as const;
+/** Chi spiega nel fumetto (ha la voce del video, maschile) e chi ascolta. */
+export const SPIEGANO = ["teo", "marco"] as const;
+export const ASCOLTANO = ["bea", "nonna", "luca", "anna"] as const;
+/** I vestiti del cast in questo video: `v0` i loro, gli altri scorrono nelle tavolozze (`vestitoDi`). */
+export const VESTITI = ["v0", "v1", "v2", "v3"] as const;
+/** Lo schema delle inquadrature del fumetto (`regia.ts`). */
+export const MONTAGGI = ["classico", "reazione", "dialogo", "diretto"] as const;
+/** Da che parte sta chi spiega: il set si specchia (tranne quelli con scritte). */
+export const LATI = ["sinistra", "destra"] as const;
+/** Come sono fatti i cartelli del fumetto: carta al centro, post-it giallo a sinistra, scheda azzurra a destra. */
+export const CARTELLI = ["carta", "postit", "scheda"] as const;
 
 export type NomeLuce = (typeof LUCI)[number];
 export type NomeApertura = (typeof APERTURE)[number];
@@ -21,6 +32,12 @@ export type NomeChiusura = (typeof CHIUSURE)[number];
 export type NomeGancioTesto = (typeof GANCI_TESTO)[number];
 export type NomeDurata = (typeof DURATE)[number];
 export type NomeAmbiente = (typeof AMBIENTI)[number];
+export type NomeSpiega = (typeof SPIEGANO)[number];
+export type NomeAscolta = (typeof ASCOLTANO)[number];
+export type NomeVestiti = (typeof VESTITI)[number];
+export type NomeMontaggio = (typeof MONTAGGI)[number];
+export type NomeLato = (typeof LATI)[number];
+export type NomeCartello = (typeof CARTELLI)[number];
 
 /** L'aspetto di un video: tutto cio' che la pipeline sceglie dallo slug, indipendente dal copione. */
 export interface Variante {
@@ -33,16 +50,22 @@ export interface Variante {
   gancioTesto: NomeGancioTesto;
   durata: NomeDurata;
   ambiente: NomeAmbiente;
+  spiega: NomeSpiega;
+  ascolta: NomeAscolta;
+  vestiti: NomeVestiti;
+  montaggio: NomeMontaggio;
+  lato: NomeLato;
+  cartello: NomeCartello;
 }
 
 export type Dimensione = keyof Variante;
 export type Valori = { [K in Dimensione]: readonly Variante[K][] };
 
 /** L'aspetto del video approvato (windows10): e' quello di chi non dichiara una variante. */
-export const VARIANTE_BASE: Variante = { musica: "caldo", luce: "calda", apertura: "classica", stile: "scrivania", gancio: "scena", chiusura: "cartolina", gancioTesto: "posta", durata: "media", ambiente: "cucina" };
+export const VARIANTE_BASE: Variante = { musica: "caldo", luce: "calda", apertura: "classica", stile: "scrivania", gancio: "scena", chiusura: "cartolina", gancioTesto: "posta", durata: "media", ambiente: "cucina", spiega: "teo", ascolta: "bea", vestiti: "v0", montaggio: "classico", lato: "sinistra", cartello: "carta" };
 
 /** Tutti i valori validi: le props e le opzioni del controllo d'impaginazione possono forzarne uno qualsiasi. */
-export const DIMENSIONI: Valori = { musica: NOMI_TEMI, luce: LUCI, apertura: APERTURE, stile: NOMI_STILI, gancio: GANCI, chiusura: CHIUSURE, gancioTesto: GANCI_TESTO, durata: DURATE, ambiente: AMBIENTI };
+export const DIMENSIONI: Valori = { musica: NOMI_TEMI, luce: LUCI, apertura: APERTURE, stile: NOMI_STILI, gancio: GANCI, chiusura: CHIUSURE, gancioTesto: GANCI_TESTO, durata: DURATE, ambiente: AMBIENTI, spiega: SPIEGANO, ascolta: ASCOLTANO, vestiti: VESTITI, montaggio: MONTAGGI, lato: LATI, cartello: CARTELLI };
 
 // Solo i valori gia' costruiti, elencati a mano: un valore aggiunto a DIMENSIONI non va in produzione da solo.
 export const ATTIVI: Valori = {
@@ -59,6 +82,12 @@ export const ATTIVI: Valori = {
   gancioTesto: GANCI_TESTO,
   durata: ["corta", "media", "lunga"],
   ambiente: AMBIENTI,
+  spiega: SPIEGANO,
+  ascolta: ASCOLTANO,
+  vestiti: VESTITI,
+  montaggio: MONTAGGI,
+  lato: LATI,
+  cartello: CARTELLI,
 };
 
 /** Quanti video recenti escludono i loro valori; musica, luce e apertura n-1: in n video di fila passano tutte. */
@@ -71,8 +100,15 @@ export const PROFONDITA: { [K in Dimensione]: number } = {
   chiusura: 1,
   gancioTesto: 3,
   durata: 1,
-  // due video di fila non sono mai nello stesso set: in tre video passano tutti
-  ambiente: AMBIENTI.length - 1,
+  // il set lo sceglie il contesto (`adattaAllaStoria`), fra quelli non usati negli ultimi 2 video
+  ambiente: 2,
+  // le persone del fumetto: chi spiega si alterna, chi ascolta non torna nei 2 video dopo (il contesto lo puo' chiedere, `adattaAllaStoria`)
+  spiega: 1,
+  ascolta: 2,
+  vestiti: VESTITI.length - 1,
+  montaggio: MONTAGGI.length - 1,
+  lato: 1,
+  cartello: CARTELLI.length - 1,
 };
 
 // I video pubblicati prima degli stili erano tutti scrivania: una voce senza stile lo esclude.

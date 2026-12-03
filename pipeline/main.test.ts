@@ -425,13 +425,13 @@ test("la variante si sceglie prima dello storyboard: c'e' nel resoconto anche se
   assert.match(String(f.chiamate.sendMessageToOwner[0][0]), /Variante: stile fumetto/);
 });
 
-test("lo storico registra stile, gancio, chiusura, gancio testo, durata e set; le voci vecchie senza quei campi non fanno cadere la scelta", async () => {
+test("lo storico registra stile, gancio, chiusura, gancio testo, durata e le scelte del fumetto; le voci vecchie senza quei campi non fanno cadere la scelta", async () => {
   const recenti = [voceStorico("a", { musica: "chiaro", luce: "sera", apertura: "radente" }, ["gancio", "data", "chiusura"])];
   const f = finte({ leggiStorico: async () => JSON.stringify({ recenti, pubblicati: ["a"] }) });
   const esito = await eseguiPipeline(SLUG, { prova: false }, f.dip);
   assert.equal(esito.stato, "pubblicato");
   const variante = JSON.parse(f.chiamate.scriviStorico[0][0] as string).recenti[0].variante;
-  assert.deepEqual(Object.keys(variante).sort(), ["ambiente", "apertura", "chiusura", "durata", "gancio", "gancioTesto", "luce", "musica", "stile"]);
+  assert.deepEqual(Object.keys(variante).sort(), ["ambiente", "apertura", "ascolta", "cartello", "chiusura", "durata", "gancio", "gancioTesto", "lato", "luce", "montaggio", "musica", "spiega", "stile", "vestiti"]);
   assert.deepEqual(variante, esito.variante);
 });
 

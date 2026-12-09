@@ -57,6 +57,8 @@ export interface Dipendenze {
 export interface Esito {
   stato: "pubblicato" | "prova" | "saltato" | "errore";
   motivo?: string;
+  /** il salto viene da un servizio esterno (ElevenLabs, S3, chiavi): il workflow esce rosso, il resoconto parte comunque */
+  esterno?: boolean;
   voce?: Timing["voce"];
   variante?: Variante;
   righe: string[];
@@ -122,7 +124,12 @@ export function resoconto(slug: string, esito: Esito): string {
     .join("\n");
 }
 
+/** 1 (job rosso) per gli errori e per i salti dovuti a un servizio esterno; 0 per i salti editoriali o d'impaginazione. */
+export const codiceUscita = (esito: Esito): number => (esito.stato === "errore" || esito.esterno ? 1 : 0);
+
 const PROBLEMI_MOSTRATI = 5;
+/** I corpi con cui si riprova un video i cui testi sforano: prima un po' piu' piccoli, poi ancora. */
+export const SCALE_TESTO = [0.85, 0.7];
 
 // Lo stesso problema esce a metà e a fine frase, con coordinate di poco diverse: si conta una volta sola.
 function riassumiProblemi(problemi: string[]): string {
@@ -151,7 +158,7 @@ async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, e
     storico = analizzaStorico(await dip.leggiStorico());
   } catch (e) {
     if (!opz.prova) {
-      Object.assign(esito, { stato: "saltato", motivo: `storico dei video non leggibile, non si rischia un doppio post: ${messaggio(e)}` });
+      Object.assign(esito, { stato: "saltato", esterno: true, motivo: `storico dei video non leggibile, non si rischia un doppio post: ${messaggio(e)}` });
       return;
     }
     esito.righe.push(`✗ Storico: ${messaggio(e)} (in prova si va avanti senza)`);
@@ -171,7 +178,7 @@ async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, e
     dip.verificaChiave();
   } catch (e) {
     esito.righe.push(`✗ ElevenLabs: ${messaggio(e)}`);
-    Object.assign(esito, { stato: "saltato", motivo: `voce non generata: ${messaggio(e)}` });
+    Object.assign(esito, { stato: "saltato", esterno: true, motivo: `voce non generata: ${messaggio(e)}` });
     return;
   }
 
@@ -201,15 +208,26 @@ async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, e
   } catch (e) {
     esito.tempi.voce = Math.round((Date.now() - inizioVoce) / 1000);
     esito.righe.push(`✗ ElevenLabs: ${messaggio(e)}`);
-    Object.assign(esito, { stato: "saltato", motivo: `voce non generata: ${messaggio(e)}` });
+    Object.assign(esito, { stato: "saltato", esterno: true, motivo: `voce non generata: ${messaggio(e)}` });
     return;
   }
   esito.voce = timing.voce;
 
-  const conVariante = (v: Variante): PropsNotizia => ({ storyboard, timing, audioBase: p.audioBase, variante: v });
+  // 1 = testi a corpo pieno; il controllo puo' chiedere di stringerli (`SCALE_TESTO`) prima di rinunciare
+  let scalaTesto = 1;
+  const conVariante = (v: Variante): PropsNotizia => ({ storyboard, timing, audioBase: p.audioBase, variante: v, ...(scalaTesto < 1 ? { scalaTesto } : {}) });
   dip.generaSuoni();
-  const problemi = await dip.controllaImpaginazione(conVariante(variante));
+  let problemi = await dip.controllaImpaginazione(conVariante(variante));
+  // un testo che sfora costa una voce gia' pagata: si rimpiccioliscono i testi e si riprova, prima di cambiare aspetto o saltare
+  for (const scala of SCALE_TESTO) {
+    if (problemi.length === 0) break;
+    scalaTesto = scala;
+    const ancora = await dip.controllaImpaginazione(conVariante(variante));
+    if (ancora.length === 0) esito.righe.push(`Impaginazione: testi ridotti al ${Math.round(scala * 100)}% per farli stare (${riassumiProblemi(problemi)})`);
+    problemi = ancora;
+  }
   if (problemi.length > 0) {
+    scalaTesto = 1;
     // la voce e' gia' pagata: prima di saltare si riprova con l'aspetto del video approvato, nello stile della rubrica
     const stileSicuro = ATTIVI.stile.includes(VARIANTE_BASE.stile) ? VARIANTE_BASE.stile : ATTIVI.stile[0];
     const sicura: Variante = { ...variante, stile: stileSicuro, gancio: VARIANTE_BASE.gancio, chiusura: VARIANTE_BASE.chiusura };
@@ -445,7 +463,8 @@ if (èPrincipale(import.meta.url)) {
 
     const esito = await eseguiPipeline(slug, { prova: argomenti.includes("--prova") }, await dipendenzeVere(articolo));
     console.log(resoconto(slug, esito));
-    if (esito.stato === "errore") process.exitCode = 1;
+    // il resoconto e' gia' partito: un salto per un errore esterno non deve restare verde nel workflow
+    process.exitCode = codiceUscita(esito);
   } catch (e) {
     console.error(messaggio(e));
     await avvisaFallimento(slug, e);

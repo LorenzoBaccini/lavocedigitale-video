@@ -94,10 +94,14 @@ Nessuna chiave fissa, nessun ID di account nel repo.
    stabilità 0,5; poi ffmpeg accelera l'mp3 a 1,1× (`RITMO`) e i tempi si dividono per 1,1. I tag tornano
    nell'allineamento con un loro intervallo e non diventano parole;
    `pipeline/allineamento.ts` ricava le parole e le assegna alle frasi, ffmpeg taglia una clip per
-   frase. Se ElevenLabs fallisce il video salta: nessuna voce di riserva.
+   frase. Se ElevenLabs fallisce il video salta: nessuna voce di riserva. Un salto dovuto a un servizio esterno
+   (ElevenLabs, chiavi, storico su S3) fa uscire il job rosso (`codiceUscita` in `main.ts`) dopo il resoconto su Telegram
+   e l'artifact; i salti editoriali o d'impaginazione restano verdi.
 3. **Controllo d'impaginazione** (`pipeline/controlla-impaginazione.ts`): fotogrammi a inizio, metà
    e fine di ogni frase; `src/impaginazione.ts` segnala testo fuori dai margini, sul logo, sulla zona
-   del sottotitolo o a cavallo di uno schermo 3D. Se c'è un problema la voce è già pagata: si riprova una volta con
+   del sottotitolo, a cavallo di uno schermo 3D, con una parola spezzata fra due righe (`parola spezzata`) o sopra il
+   volto di un personaggio (`volto`, zona vietata ai cartelli). Se c'è un problema la voce è già pagata: prima si
+   riprova a testi ridotti (`scalaTesto` 85 % e poi 70 %, `SCALE_TESTO` in `main.ts`), poi si riprova una volta con
    l'aspetto del video approvato (scrivania/scena/cartolina, stessa durata e famiglia di gancio), e il video salta solo se
    non passa neanche quello. Le scene con testo
    sopra e sotto un oggetto 3D (rischio, telefono) tengono l'oggetto nella fascia in ogni fotogramma con
@@ -194,7 +198,11 @@ del cast è la composizione `tavola-cast`.
   schermo, in tre modi (`cartello`): carta al centro col nastro giallo, post-it a sinistra con la puntina,
   scheda azzurra a destra col nastro rosso. Il gancio ha il suo cartello pieno al fotogramma 0; la domanda
   finale sta nella nuvoletta, senza sottotitolo. Stanno sotto il logo (`y ≥ 410`), la camera abbassa la testa
-  inquadrata sotto il cartello, e il controllo d'impaginazione li misura.
+  inquadrata sotto il cartello (misurato davvero, `useFondo.ts`), e il controllo d'impaginazione li misura. Il corpo di
+  ogni testo è calcolato perché la parola più lunga stia nella riga (`corpoTesto.ts`): mai a capo dentro una parola.
+  `fixtures/fumetto-parole-lunghe.storyboard.json` ha parole lunghe per provarlo (`--stile=fumetto`).
+- **Pose**: stretti su chi spiega la mano resta vicino al busto (`accenna`, `mostra`); stretti su chi ascolta lui sta
+  fuori campo con le braccia giù, così non compaiono mani staccate al bordo. Il braccio teso (`spiega`) c'è solo nel largo.
 
 Gli stili di prima: `scrivania`, `studio`, `notte`, `schermo`, `cronaca`.
 

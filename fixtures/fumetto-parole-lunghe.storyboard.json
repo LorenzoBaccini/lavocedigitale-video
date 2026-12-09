@@ -1,0 +1,13 @@
+{
+  "slug": "fumetto-parole-lunghe",
+  "emozione": { "tipo": "ansia", "fatto": "Gli annunci truffa sponsorizzati sono milioni" },
+  "frasi": [
+    { "testo": "Un annuncio sponsorizzato sta investendo i tuoi risparmi.", "chiave": "annuncio", "scena": { "tipo": "gancio", "titolo": "Annuncio sponsorizzato", "evidenza": "investendo", "sottotitolo": "è un annuncio truffa", "oggetto": "nessuno" }, "tono": "serio" },
+    { "testo": "Gli avvisi parlano di strutture alberghiere, attività ricettive e altri esercizi commerciali.", "chiave": "avvisi", "scena": { "tipo": "citazione", "testo": "indirizzata principalmente a strutture alberghiere, attività ricettive e altri esercizi commerciali", "fonte": "L'avviso della Polizia" } },
+    { "testo": "Come riconoscerla? Un atto vero si verifica.", "chiave": "verifica", "scena": { "tipo": "confronto", "etichetta": "Come riconoscerla", "a": { "titolo": "Atto vero", "valore": "Verifica" }, "b": { "titolo": "PEC falsa", "valore": "Fretta" } } },
+    { "testo": "Sparisce il dieci per cento del fatturato.", "chiave": "multa", "scena": { "tipo": "numero", "etichetta": "La multa possibile", "numero": "6%", "unita": "del fatturato mondiale annuo" } },
+    { "testo": "Verificando il mittente scopri chi scrive.", "chiave": "mittente", "scena": { "tipo": "telefono", "etichetta": "Come riconoscerla", "titolo": "Verificando", "opzioni": ["Controlla il mittente", "Non cliccare il link"], "esclusa": "Non cliccare il link" } },
+    { "testo": "Se hai inserito i dati, chiama subito la banca.", "chiave": "banca", "scena": { "tipo": "passi", "etichetta": "Se hai inserito i dati", "passi": [{ "testo": "Chiama la banca" }, { "testo": "Blocca la carta" }, { "testo": "Segnala alla Polizia Postale" }] } },
+    { "testo": "Ti è mai capitato un annuncio così?", "chiave": "domanda", "scena": { "tipo": "chiusura" }, "tono": "curioso" }
+  ]
+}

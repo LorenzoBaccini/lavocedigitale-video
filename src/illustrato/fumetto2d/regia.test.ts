@@ -52,3 +52,14 @@ test("il cartello c'e' solo dove la frase ha un dato", () => {
     if (f.scena.tipo === "chiusura") assert.equal(r.frasi[i].cartello, false);
   });
 });
+
+test("il braccio teso verso chi ascolta c'e' solo nel largo: stretti, la mano resta vicino al busto o chi spiega sta fuori campo con le braccia giu'", () => {
+  for (const montaggio of MONTAGGI) {
+    for (const nome of ["veloce", "tutte-le-scene", "scene-nuove"]) {
+      for (const f of regiaDi(leggi(nome), { ...BASE, montaggio }).frasi) {
+        if (f.inquadratura !== "largo") assert.notEqual(f.spiega.posa, "spiega", `${montaggio} ${nome} ${f.inquadratura}`);
+        if (f.inquadratura === "ascolta") assert.equal(f.spiega.posa, "ferma");
+      }
+    }
+  }
+});

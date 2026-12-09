@@ -32,16 +32,19 @@ const DITA: [number, number, number][] = [[-14, 16, 34], [-5, 5, 42], [4, -4, 42
 function Mano({ tipo, v }: { tipo: Mano; v: Vestiti }) {
   const retino = useRetino();
   if (tipo === "telefono") {
+    // il telefono sta di traverso alla mano (il lato lungo e' perpendicolare all'avambraccio), come quando lo si regge e lo si guarda:
+    // il palmo lo sostiene da sotto, il pollice sta davanti su un lato, le altre dita girano dall'altro
     return (
       <g>
         <Pezzo d="M -20 -4 C -26 30 -20 62 -4 76 C 12 86 26 70 26 40 L 20 -4 Z" fill={v.pelle} />
-        {/* lo schermo guarda lei: a noi resta il dorso, con l'obiettivo */}
-        <g transform="translate(2 34) rotate(180)">
-          <rect x={-38} y={-70} width={76} height={140} rx={12} {...contorno("#2b2e36")} />
-          <rect x={-26} y={-58} width={20} height={20} rx={6} {...contorno("#3d424c", TRATTO * 0.55)} />
+        <g transform="translate(0 52)">
+          <rect x={-70} y={-34} width={140} height={74} rx={12} {...contorno("#2b2e36")} />
+          <rect x={-58} y={-22} width={20} height={20} rx={6} {...contorno("#3d424c", TRATTO * 0.55)} />
         </g>
-        <Pezzo d="M 24 14 Q 46 24 42 50 Q 34 62 20 56 Z" fill={v.pelle} />
-        <path d="M -24 50 Q -36 62 -22 72 M -20 66 Q -30 82 -12 86" {...riga(TRATTO * 0.5)} />
+        <g transform="scale(-1 1)">
+          <Pezzo d="M -80 22 Q -50 14 -44 38 Q -46 62 -74 62 Q -86 44 -80 22 Z" fill={v.pelle} />
+          <Pezzo d="M 56 6 Q 84 4 84 18 Q 82 30 56 28 Z M 56 32 Q 86 30 86 44 Q 84 56 56 54 Z M 56 58 Q 82 56 82 68 Q 80 78 56 78 Z" fill={v.pelle} />
+        </g>
       </g>
     );
   }

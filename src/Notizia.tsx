@@ -33,9 +33,9 @@ import type { Timing } from "./timing";
 import { LivelloVoce } from "./voce";
 
 /** `variante` assente: l'aspetto del video approvato; ogni dettaglio assente viene dallo slug (la regressione passa `DETTAGLI_BASE`). */
-export type PropsNotizia = { storyboard: Storyboard; timing: Timing; audioBase: string; variante?: Variante; dettagli?: Partial<Dettagli>; misuraImpaginazione?: boolean };
+export type PropsNotizia = { storyboard: Storyboard; timing: Timing; audioBase: string; variante?: Variante; dettagli?: Partial<Dettagli>; misuraImpaginazione?: boolean; scalaTesto?: number };
 
-export const Notizia: React.FC<PropsNotizia> = ({ storyboard, timing, audioBase, variante, dettagli, misuraImpaginazione }) => {
+export const Notizia: React.FC<PropsNotizia> = ({ storyboard, timing, audioBase, variante, dettagli, misuraImpaginazione, scalaTesto }) => {
   const f = useCurrentFrame();
   const linea = costruisciLinea(timing, FPS);
   const aspetto = varianteDi(variante);
@@ -57,7 +57,7 @@ export const Notizia: React.FC<PropsNotizia> = ({ storyboard, timing, audioBase,
         <LivelloVoce.Provider value={livelloVoce(timing, linea, f)}>
           <AbsoluteFill style={{ background: stile.colori.fondo }}>
             <style>{fontsCss}</style>
-            {fumetto && <VideoFumetto storyboard={storyboard} timing={timing} linea={linea} />}
+            {fumetto && <VideoFumetto storyboard={storyboard} timing={timing} linea={linea} scalaTesto={scalaTesto} />}
             {fumetto &&
               storyboard.frasi.map((_, i) => (
                 <Sequence key={i} from={linea.inizi[i]} durationInFrames={linea.durate[i]} layout="none">

@@ -10,7 +10,7 @@ import type { PropsNotizia } from "../src/Notizia.tsx";
 import type { Storyboard } from "../src/storyboard/tipi.ts";
 import type { Timing } from "../src/timing.ts";
 import type { ArticoloVideo } from "./articolo.ts";
-import { avvisaFallimento, eseguiPipeline, slugValido, type Dipendenze } from "./main.ts";
+import { avvisaFallimento, codiceUscita, eseguiPipeline, slugValido, type Dipendenze } from "./main.ts";
 import { buildVideoPost } from "./post-video.ts";
 import type { Impronta } from "./somiglianza.ts";
 import { StoryboardScartato } from "./storyboard.ts";
@@ -109,6 +109,7 @@ test("se ElevenLabs fallisce salta con il motivo", async () => {
   const esito = await eseguiPipeline(SLUG, { prova: false }, f.dip);
   assert.equal(esito.stato, "saltato");
   assert.equal(esito.motivo, "voce non generata: HTTP 401: invalid_api_key");
+  assert.equal(esito.esterno, true);
   assert.equal(f.n("render"), 0);
   assert.equal(f.n("caricaVideo"), 0);
   assert.equal(f.n("postReelToFacebook"), 0);
@@ -122,6 +123,7 @@ test("se l'impaginazione ha problemi salta", async () => {
   const esito = await eseguiPipeline(SLUG, { prova: true }, f.dip);
   assert.equal(esito.stato, "saltato");
   assert.match(esito.motivo ?? "", /impaginazione: frase 3 \(oggetto\): conferma: fuori dai margini/);
+  assert.notEqual(esito.esterno, true);
   assert.equal(f.n("render"), 0);
   assert.equal(f.n("sendMessageToOwner"), 1);
   assert.match(f.chiamate.sendMessageToOwner[0][0] as string, /conferma: fuori dai margini/);
@@ -567,7 +569,7 @@ test("se la variante scelta non passa l'impaginazione si riprova con fumetto/sce
   assert.equal(f.n("scriviStoryboard"), 1);
   const resa = (f.chiamate.render[0][0] as PropsNotizia).variante!;
   assert.deepEqual(resa, { ...prima, stile: "fumetto", gancio: "scena", chiusura: "cartolina" });
-  assert.deepEqual((f.chiamate.controllaImpaginazione[1][0] as PropsNotizia).variante, resa);
+  assert.deepEqual((f.chiamate.controllaImpaginazione.at(-1)![0] as PropsNotizia).variante, resa);
   assert.deepEqual(JSON.parse(f.chiamate.scriviStorico[0][0] as string).recenti[0].variante, resa);
   assert.ok(String(f.chiamate.sendMessageToOwner[0][0]).includes(`Impaginazione: ${prima.stile}/${prima.gancio}/${prima.chiusura} scartata (frase 2 (data): titolo: fuori dai margini), ripiego su fumetto/scena/cartolina`));
 });
@@ -576,7 +578,8 @@ test("se anche la variante sicura non passa l'impaginazione salta, senza un'altr
   const f = finte({ controllaImpaginazione: async () => ["titolo fuori"] });
   const esito = await eseguiPipeline(SLUG, { prova: false }, f.dip);
   assert.equal(esito.stato, "saltato");
-  assert.equal(f.n("controllaImpaginazione"), 2);
+  // il primo controllo, due riprove a testi ridotti, la variante sicura
+  assert.equal(f.n("controllaImpaginazione"), 4);
   assert.equal(f.n("voce"), 1);
   assert.equal(f.n("scriviStoryboard"), 1);
   assert.equal(f.n("render"), 0);
@@ -589,7 +592,7 @@ test("una variante gia' sicura che non passa l'impaginazione salta subito", asyn
   const f = finte({ leggiArticolo: async () => ({ ...articolo, slug }), controllaImpaginazione: async () => ["titolo fuori"] });
   const esito = await eseguiPipeline(slug, { prova: true }, f.dip);
   assert.deepEqual([esito.variante?.stile, esito.variante?.gancio, esito.variante?.chiusura], ["fumetto", "scena", "cartolina"]);
-  assert.equal(f.n("controllaImpaginazione"), 1);
+  assert.equal(f.n("controllaImpaginazione"), 3);
   assert.equal(esito.motivo, "impaginazione: titolo fuori");
 });
 
@@ -610,4 +613,27 @@ test("a resoconto inviato lascia il segno per l'ultimo step del workflow, non se
   } finally {
     delete process.env.RESOCONTO_INVIATO;
   }
+});
+
+test("il codice d'uscita e' rosso per gli errori e per i salti da servizio esterno, verde per i salti editoriali", () => {
+  const base = { righe: [], tempi: {} };
+  assert.equal(codiceUscita({ ...base, stato: "saltato", esterno: true }), 1);
+  assert.equal(codiceUscita({ ...base, stato: "errore" }), 1);
+  assert.equal(codiceUscita({ ...base, stato: "saltato", motivo: "impaginazione: ..." }), 0);
+  assert.equal(codiceUscita({ ...base, stato: "pubblicato" }), 0);
+});
+
+test("un testo che sfora si riprova a corpo ridotto prima di saltare, e il render usa quella scala", async () => {
+  const f = finte({ controllaImpaginazione: async (props) => (props.scalaTesto === 0.85 ? [] : ["frase 4 (telefono), fine: titolo: fuori dai margini"]) });
+  const esito = await eseguiPipeline(SLUG, { prova: true }, f.dip);
+  assert.equal(esito.stato, "prova");
+  assert.match(esito.righe.join("\n"), /testi ridotti al 85%/);
+  assert.equal((f.chiamate.render[0][0] as PropsNotizia).scalaTesto, 0.85);
+});
+
+test("se nemmeno i testi ridotti stanno, si salta con il problema", async () => {
+  const f = finte({ controllaImpaginazione: async () => ["frase 4 (telefono), fine: titolo: fuori dai margini"] });
+  const esito = await eseguiPipeline(SLUG, { prova: true }, f.dip);
+  assert.equal(esito.stato, "saltato");
+  assert.equal(f.n("render"), 0);
 });

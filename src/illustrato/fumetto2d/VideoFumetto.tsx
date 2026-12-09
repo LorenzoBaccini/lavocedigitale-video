@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 
 import { VESTITI } from "../../editoriale/variante";
@@ -43,15 +44,19 @@ const OCCHI_SEDUTO = -944;
 // sotto il logo e il nastro: da qui scende il cartello, e sotto il cartello comincia la testa inquadrata
 const CARTELLO_TOP = 410;
 const TESTA_SOTTO_CARTELLO = 850;
+// l'aria fra il fondo del cartello e la cima della testa di chi e' inquadrato: il volto non si copre mai
+const ARIA_SOPRA_TESTA = 40;
 
 /**
  * Il centro (x, y del mondo) e lo zoom di ogni inquadratura; la camera si avvicina piano per tutta la frase. Con il
  * cartello la testa di chi e' inquadrato scende sotto il cartello, invece di stare a meta' quadro.
  */
-function camera(q: Inquadratura, p: (typeof POSTI)[Ambiente], cartello: boolean): { x: number; y: number; zoom: number } {
+function camera(q: Inquadratura, p: (typeof POSTI)[Ambiente], cartello: boolean, fondoCartello: number): { x: number; y: number; zoom: number } {
   const cimaAscolta = (p.seduto ? OCCHI_SEDUTO : OCCHI_IN_PIEDI) - 170 + p.dy;
   const cimaSpiega = OCCHI_IN_PIEDI - 170 + p.dy;
-  const sotto = (cima: number, zoom: number) => cima + (ALTEZZA / 2 - TESTA_SOTTO_CARTELLO) / zoom;
+  // la testa scende sotto il cartello vero (misurato), anche quando e' piu' alto del solito
+  const testaSotto = Math.max(TESTA_SOTTO_CARTELLO, fondoCartello + ARIA_SOPRA_TESTA);
+  const sotto = (cima: number, zoom: number) => cima + (ALTEZZA / 2 - testaSotto) / zoom;
   if (q === "spiega") return { x: p.spiega, y: cartello ? sotto(cimaSpiega, 1.5) : OCCHI_IN_PIEDI + 130 + p.dy, zoom: 1.5 };
   if (q === "ascolta") return { x: p.ascolta + (p.seduto ? 60 : 0), y: cartello ? sotto(cimaAscolta, 1.45) : cimaAscolta + 320, zoom: 1.45 };
   // la domanda finale: la nuvoletta sta sotto il logo, la testa di chi la fa sotto la nuvoletta
@@ -70,10 +75,12 @@ function tappe<T>(inizi: number[], valori: T[]): Tappa<T>[] {
  * ascolta, l'inquadratura di ogni frase, il cartello col dato e nella domanda finale la nuvoletta. Voce, sottotitoli,
  * logo e nastro restano di `Notizia`.
  */
-export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; linea: Linea }> = ({ storyboard, timing, linea }) => {
+export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; linea: Linea; scalaTesto?: number }> = ({ storyboard, timing, linea, scalaTesto = 1 }) => {
   const f = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const variante = useVariante();
+  // dove arriva in basso il cartello o la nuvoletta della frase: lo scrive il loro layout, prima che il fotogramma sia disegnato
+  const [fondoMisurato, setFondo] = useState(0);
   const regia = regiaDi(storyboard, variante);
   const giro = VESTITI.indexOf(variante.vestiti);
   // il set si specchia per mettere chi spiega dall'altra parte; lo sportello no, ha numeri e scritte
@@ -82,7 +89,7 @@ export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; li
   const Set = SET[regia.ambiente];
   const i = Math.max(0, linea.inizi.findLastIndex((da) => f >= da));
   const recita = regia.frasi[i];
-  const c = camera(recita.inquadratura, p, recita.cartello);
+  const c = camera(recita.inquadratura, p, recita.cartello || i === storyboard.frasi.length - 1, fondoMisurato);
   const cam = { ...c, x: specchiato ? -c.x : c.x };
   const t = Math.min(1, (f - linea.inizi[i]) / Math.max(1, linea.durate[i]));
   const zoom = cam.zoom * (1 + 0.05 * t);
@@ -126,8 +133,8 @@ export const VideoFumetto: React.FC<{ storyboard: Storyboard; timing: Timing; li
           </g>
         </g>
       </svg>
-      {recita.cartello && <Cartello key={i} scena={scena} da={linea.inizi[i]} top={CARTELLO_TOP} stile={variante.cartello} />}
-      {i === ultima && <Nuvoletta testo={storyboard.frasi[i].testo} da={linea.inizi[i]} top={CARTELLO_TOP} />}
+      {recita.cartello && <Cartello key={i} scena={scena} da={linea.inizi[i]} top={CARTELLO_TOP} stile={variante.cartello} scala={scalaTesto} onFondo={setFondo} />}
+      {i === ultima && <Nuvoletta testo={storyboard.frasi[i].testo} da={linea.inizi[i]} top={CARTELLO_TOP} scala={scalaTesto} onFondo={setFondo} />}
     </AbsoluteFill>
   );
 };

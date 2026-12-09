@@ -21,7 +21,7 @@ import { ConScala, SCALA_TESTA } from "./stile";
 import { Testa } from "./Testa";
 import type { ColoriViso, Vista } from "./Viso";
 
-export type Posa2D = "ferma" | "telefono" | "spiega";
+export type Posa2D = "ferma" | "telefono" | "spiega" | "accenna" | "mostra";
 
 const GIU: Braccio = { spalla: 4, gomito: -4, mano: "giu" };
 // le pose come angoli delle braccia (sinistro, destro) e quanto si piega la testa (gradi, in avanti positivo)
@@ -37,7 +37,7 @@ const POSE: Record<
   },
   telefono: {
     sinistro: GIU,
-    destro: { spalla: -6, gomito: -162, mano: "telefono", scorcio: 0.5 },
+    destro: { spalla: 2, gomito: -128, mano: "telefono", scorcio: 0.78 },
     china: 9,
   },
   spiega: {
@@ -45,6 +45,20 @@ const POSE: Record<
     destro: { spalla: 10, gomito: 74, mano: "aperta", scorcio: 0.86 },
     profilo: { spalla: 8, gomito: -84, mano: "aperta" },
     china: -2,
+  },
+  // le due pose di chi spiega in un'inquadratura stretta: la mano aperta resta vicino al busto, dentro il quadro, invece di
+  // allungarsi verso chi ascolta e uscire dal bordo (una mano staccata, di un braccio che non si vede)
+  accenna: {
+    sinistro: GIU,
+    destro: { spalla: 4, gomito: 148, mano: "aperta", scorcio: 0.86 },
+    profilo: { spalla: 8, gomito: -84, mano: "aperta" },
+    china: -2,
+  },
+  mostra: {
+    sinistro: GIU,
+    destro: { spalla: 10, gomito: 130, mano: "aperta", scorcio: 0.86 },
+    profilo: { spalla: 8, gomito: -84, mano: "aperta" },
+    china: 0,
   },
 };
 
@@ -170,6 +184,8 @@ export const Pupazzo: React.FC<{
   const posto = `rotate(${testa + r.testaNo * 20} 0 ${COLLO}) translate(${v === "profilo" ? 8 : 0} ${OCCHI + r.petto * 120}) scale(${TESTA})`;
   const testaIn = (strato: "dietro" | "davanti") => (
     <g transform={posto}>
+      {/* la testa (calotta e viso, non i capelli lunghi) e' una zona vietata ai cartelli: `data-ingombro` la fa misurare dal controllo d'impaginazione */}
+      {strato === "davanti" && <rect x={-100} y={-170} width={200} height={310} fill="none" data-ingombro="volto" data-pieno="1" />}
       <ConScala scala="T">
         <Testa
         vista={v}

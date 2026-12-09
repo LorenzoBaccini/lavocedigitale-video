@@ -32,6 +32,8 @@ export interface Misura extends Rettangolo {
   /** gli angoli proiettati dell'ingombro; il rettangolo e' solo il suo contorno allineato agli assi */
   poligono?: [number, number][];
   suChiaro?: boolean;
+  /** le parole del testo che vanno a capo al loro interno, spezzate a meta' senza trattino */
+  spezzate?: string[];
 }
 
 export interface Zone {
@@ -129,7 +131,7 @@ export function problemiImpaginazione(misure: Misura[], zone: Zone): string[] {
 function problemiTesti(misure: Misura[], zone: Zone): string[] {
   const { utile } = zone;
   return misure.flatMap((m) => {
-    const problemi: string[] = [];
+    const problemi: string[] = (m.spezzate ?? []).map((w) => `${m.nome}: parola spezzata «${w}»`);
     if (m.x < utile.x - TOLLERANZA || m.x + m.larghezza > utile.x + utile.larghezza + TOLLERANZA || m.y < utile.y - TOLLERANZA || m.y + m.altezza > utile.y + utile.altezza + TOLLERANZA) {
       problemi.push(`${m.nome}: fuori dai margini (x ${px(m.x)}–${px(m.x + m.larghezza)}, utile ${utile.x}–${utile.x + utile.larghezza})`);
     }

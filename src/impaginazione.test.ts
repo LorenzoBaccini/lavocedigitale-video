@@ -77,3 +77,14 @@ test("un ingombro che esce dal fotogramma non e' un testo fuori dai margini", ()
 test("un paio di pixel di tolleranza sui bordi dei glifi", () => {
   assert.deepEqual(problemiImpaginazione([r("titolo", MARGINE - 1, 400, 1080 - 2 * MARGINE + 2, 100)], ZONE), []);
 });
+
+test("una parola spezzata a meta' fra due righe e' un problema, anche dentro i margini", () => {
+  const problemi = problemiImpaginazione([{ ...r("cartello", 140, 500, 600, 300), spezzate: ["SPONSORIZZAT", "O"] }, r("etichetta", 140, 450, 300, 40)], ZONE);
+  assert.deepEqual(problemi, ["cartello: parola spezzata «SPONSORIZZAT»", "cartello: parola spezzata «O»"]);
+});
+
+test("il cartello sopra il volto di un personaggio e' un problema, accanto no", () => {
+  const volto = { ...r("volto", 400, 900, 200, 260), ingombro: "pieno" as const };
+  assert.match(problemiImpaginazione([r("cartello", 140, 500, 800, 500), volto], ZONE)[0], /cartello: sopra volto/);
+  assert.deepEqual(problemiImpaginazione([r("cartello", 140, 410, 800, 400), volto], ZONE), []);
+});

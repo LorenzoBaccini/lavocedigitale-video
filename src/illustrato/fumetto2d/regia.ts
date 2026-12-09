@@ -9,7 +9,8 @@ export type Ambiente = NomeAmbiente;
 export type NomeCast = NomeSpiega | NomeAscolta;
 /** Da dove guarda la camera: tutti e due, chi spiega, chi ascolta, chi spiega rivolto a chi guarda il video. */
 export type Inquadratura = "largo" | "spiega" | "ascolta" | "fronte";
-export type PosaRecita = "ferma" | "telefono" | "spiega";
+/** `spiega`: il braccio si allunga verso chi ascolta (solo nel largo); `accenna` e `mostra`: la mano resta vicino al busto, per le inquadrature strette. */
+export type PosaRecita = "ferma" | "telefono" | "spiega" | "accenna" | "mostra";
 
 /** Come si recita una frase: l'inquadratura, posa ed espressione dei due, e se compare il cartello col dato. */
 export interface Recita {
@@ -90,5 +91,16 @@ export function regiaDi(storyboard: Storyboard, scelte: Scelte): Regia {
       frasi.push({ inquadratura: stacca(schema.dato(dati++)), spiega: { posa: "spiega", espressione: faccia }, ascolta: { posa: "ferma", espressione: i > ultima / 2 ? "concentrata" : reazione }, cartello });
     }
   });
-  return { ...scelte, frasi };
+  return { ...scelte, frasi: frasi.map(ritagliaGesto) };
+}
+
+/**
+ * Il gesto di chi spiega dipende da cosa vede la camera: nel largo il braccio si allunga verso chi ascolta; stretto su di lui
+ * la mano resta vicino al busto (e alterna due gesti, `accenna` e `mostra`); stretto su chi ascolta lui sta fuori campo con le
+ * braccia giu', cosi' il suo braccio non entra nel quadro come una mano staccata.
+ */
+function ritagliaGesto(recita: Recita, i: number): Recita {
+  if (recita.spiega.posa !== "spiega" || recita.inquadratura === "largo") return recita;
+  const posa: PosaRecita = recita.inquadratura === "ascolta" ? "ferma" : i % 2 ? "mostra" : "accenna";
+  return { ...recita, spiega: { ...recita.spiega, posa } };
 }

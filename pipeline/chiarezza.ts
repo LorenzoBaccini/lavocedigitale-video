@@ -46,12 +46,41 @@ export const promptRiscrivi = (a: ArticoloVideo, misura: Misura, recenti: string
   return `${promptBase(a, misura, recenti)}\n---\n\nIl tuo copione ha passato i controlli. Poi una persona che non sa niente di tecnologia l'ha ascoltato una volta, come chi scorre il feed, e si è persa in qualche punto.\n\nIl tuo copione:\n${JSON.stringify(sb)}\n\nDove si è persa:\n${elenco}\n\nRiscrivi quelle frasi perché si capiscano al primo ascolto, con parole di tutti i giorni (le proposte sono un aiuto, non un obbligo), e aggiusta la scena e la chiave di ogni frase che cambi. Tocca le altre frasi solo se serve a legarle. Valgono tutte le regole sopra: solo fatti dell'articolo, fra ${parole.min} e ${parole.max} parole in tutto, domanda finale compresa. Rispondi di nuovo solo con il JSON completo.\n`;
 };
 
+/** Il valore a un percorso come `frasi[0].scena.evidenza` o `frasi[2].scena.passi[1].testo`; undefined se non c'e'. */
+const valoreA = (json: unknown, percorso: string): unknown =>
+  percorso
+    .split(/\.|\[(\d+)\]/)
+    .filter((k) => k !== undefined && k !== "")
+    .reduce<unknown>((v, k) => (v !== null && typeof v === "object" ? (v as Record<string, unknown>)[k] : undefined), json);
+
+/**
+ * Gli errori di lunghezza con il testo che li causa e quanto tagliare: il modello non conta i caratteri, e con il solo
+ * «17 caratteri, massimo 16» ripete lo stesso testo (13 dicembre: riscrittura persa due volte su «lo lascia apposta»).
+ */
+export function spiegaErrori(risposta: string, errori: string[]): string[] {
+  let json: unknown;
+  try {
+    json = JSON.parse(risposta.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""));
+  } catch {
+    return errori;
+  }
+  return errori.map((e) => {
+    const m = /^([\w.[\]]+): (\d+) caratteri, massimo (\d+)/.exec(e);
+    const valore = m ? valoreA(json, m[1]) : undefined;
+    if (!m || typeof valore !== "string") return e;
+    return `${e}: «${valore}» va accorciato di almeno ${Number(m[2]) - Number(m[3])} caratteri, con parole più corte o una parola in meno`;
+  });
+}
+
 export const promptCorreggi = (prompt: string, risposta: string, errori: string[]): string =>
-  `${prompt}\n---\n\nLa tua riscrittura non ha superato la validazione.\n\nRisposta precedente:\n${risposta}\n\nErrori:\n${errori.map((e) => `- ${e}`).join("\n")}\n\nCorreggi solo quello che gli errori indicano e lascia il resto com'è. Rispondi di nuovo solo con il JSON completo.\n`;
+  `${prompt}\n---\n\nLa tua riscrittura non ha superato la validazione.\n\nRisposta precedente:\n${risposta}\n\nErrori:\n${spiegaErrori(risposta, errori).map((e) => `- ${e}`).join("\n")}\n\nCorreggi solo quello che gli errori indicano e lascia il resto com'è. Rispondi di nuovo solo con il JSON completo.\n`;
+
+/** Quanti giri di correzione dopo la riscrittura: una riscrittura persa per un cartello troppo lungo spreca il lettore. */
+export const GIRI_CORREZIONE = 2;
 
 /**
  * Il copione riletto dal lettore e, se si e' perso, riscritto. `conserva` riceve le due risposte prima dei controlli.
- * Una chiamata fallita o una riscrittura che non passa la validazione nemmeno al secondo giro lasciano il copione di prima.
+ * Una chiamata fallita o una riscrittura che non passa la validazione nemmeno dopo `GIRI_CORREZIONE` correzioni lasciano il copione di prima.
  */
 export async function rendiChiaro(
   a: ArticoloVideo,
@@ -74,10 +103,10 @@ export async function rendiChiaro(
     let risposta = await chiedi(prompt);
     conserva(risposta, "chiaro");
     let esito = valida(risposta, misura, recenti, a.testo);
-    // come per il primo copione, un giro per correggere gli errori di forma: altrimenti si perde la riscrittura intera
-    if ("errori" in esito) {
+    // giri per correggere gli errori di forma: altrimenti si perde la riscrittura intera
+    for (let giro = 2; "errori" in esito && giro <= GIRI_CORREZIONE + 1; giro++) {
       risposta = await chiedi(promptCorreggi(prompt, risposta, esito.errori));
-      conserva(risposta, "chiaro-2");
+      conserva(risposta, `chiaro-${giro}`);
       esito = valida(risposta, misura, recenti, a.testo);
     }
     if ("errori" in esito) {

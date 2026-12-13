@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import type { Storyboard } from "../src/storyboard/tipi.ts";
 import type { ArticoloVideo } from "./articolo.ts";
-import { leggiProblemi, MAX_PROBLEMI, promptLettore, rendiChiaro } from "./chiarezza.ts";
+import { leggiProblemi, MAX_PROBLEMI, promptLettore, rendiChiaro, spiegaErrori } from "./chiarezza.ts";
 
 const FIXTURE = readFileSync(new URL("../fixtures/veloce.storyboard.json", import.meta.url), "utf8");
 const LUNGA = { durata: "lunga", gancioTesto: "posta" } as const;
@@ -82,9 +82,28 @@ test("una riscrittura con un errore di forma torna all'autore con l'errore, e la
   assert.deepEqual(conservate, ["lettore", "chiaro", "chiaro-2"]);
 });
 
-test("una riscrittura che non passa la validazione nemmeno al secondo giro lascia il copione di prima", async () => {
+test("un errore di lunghezza torna con il testo che lo causa e quanti caratteri tagliare", () => {
+  const r = JSON.stringify({ frasi: [{ scena: { evidenza: "lo lascia apposta", passi: [{ testo: "a" }, { testo: "Apri le impostazioni del router" }] } }] });
+  assert.deepEqual(spiegaErrori(r, ["frasi[0].scena.evidenza: 17 caratteri, massimo 16", "frasi[0].scena.passi[1].testo: 31 caratteri, massimo 28", "frasi: troppe"]), [
+    "frasi[0].scena.evidenza: 17 caratteri, massimo 16: «lo lascia apposta» va accorciato di almeno 1 caratteri, con parole più corte o una parola in meno",
+    "frasi[0].scena.passi[1].testo: 31 caratteri, massimo 28: «Apri le impostazioni del router» va accorciato di almeno 3 caratteri, con parole più corte o una parola in meno",
+    "frasi: troppe",
+  ]);
+  assert.deepEqual(spiegaErrori("non è json", ["x: 3 caratteri, massimo 2"]), ["x: 3 caratteri, massimo 2"]);
+});
+
+test("una riscrittura si corregge fino a due volte; il terzo tentativo valido passa", async () => {
+  const conservate: string[] = [];
+  const { prompt, chiedi } = risponde([PERSO, "non è json", "neanche", FIXTURE]);
+  const esito = await rendiChiaro(articolo, sb, chiedi, LUNGA, [], (_, n) => conservate.push(n), zitto);
+  assert.equal(prompt.length, 4);
+  assert.equal(esito.frasi.length, sb.frasi.length);
+  assert.deepEqual(conservate, ["lettore", "chiaro", "chiaro-2", "chiaro-3"]);
+});
+
+test("una riscrittura che non passa la validazione nemmeno dopo due correzioni lascia il copione di prima", async () => {
   const avvisi: string[] = [];
-  const { chiedi } = risponde([PERSO, JSON.stringify({ slug: "x", frasi: [] }), "non è json"]);
+  const { chiedi } = risponde([PERSO, JSON.stringify({ slug: "x", frasi: [] }), "non è json", "ancora no"]);
   assert.equal(await rendiChiaro(articolo, sb, chiedi, LUNGA, [], zitto, (m) => avvisi.push(m)), sb);
   assert.match(avvisi[0], /riscrittura scartata/);
 });

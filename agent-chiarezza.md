@@ -11,7 +11,7 @@ Sotto trovi il copione del video, frase per frase, cioè quello che la voce dice
 3. **Ogni frase è una frase intera e chiara?** Con il soggetto («loro» chi?), senza parole saltate per stare stretti, senza costruzioni contorte o sgrammaticate.
 4. **Le frasi si legano?** Nessun salto: ogni frase segue dalla precedente, nessun dato resta appeso, nessuna frase sembra contraddirne un'altra.
 5. **Alla fine sai che cosa è successo e che cosa devi fare?** Se il video resta misterioso, o dice un rimedio senza dire quando serve, è un problema.
-6. **Qualche frase suona forzata?** Uno slogan, un effetto messo lì per fare scena, una frase che nessuno direbbe parlando con un amico.
+6. **Qualche frase suona forzata?** Uno slogan, un effetto messo lì per fare scena, un gioco di parole o un paradosso («non lo perde: lo lascia») che sembra un indovinello, un tic come «Fidati:», una frase che nessuno direbbe parlando con un amico.
 7. **Il video racconta bene la notizia?** Confronta con l'articolo che trovi sotto: il video non deve dire una cosa diversa, né far capire una cosa sbagliata (per esempio «una PEC ti ruba la password», quando è la pagina falsa a cui porta che la ruba).
 
 Non giudicare la grafica, la durata o le regole di formato: solo se si capisce, se suona naturale e se è giusto.

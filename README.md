@@ -523,10 +523,15 @@ Nello storico ogni fotogramma è una stringa da 23 caratteri, `dHash in esadecim
 doppio. Il video si confronta con gli ultimi 3 dello storico che hanno un'impronta (`confronta`, `CONFRONTATI`). Le voci senza impronta,
 cioè quelle vecchie o quelle di un controllo saltato, si ignorano.
 
-**Sotto `SOGLIA` (0.32)** si cambia variante con `prossimaVariante`:
+**Sotto la soglia** (`sogliaDi`: 0.32 con più stili, `SOGLIA_FUMETTO` 0.25 col fumetto) si cambia variante con
+`prossimaVariante`:
 
-- cambiano solo stile e gancio, perché voce e copione sono già pagati: frase finale e durata restano, e restano anche
-  musica, luce, apertura e chiusura;
+- **col fumetto** (lo stile unico dal 2 dicembre) cambiano montaggio, lato e cartello (`REGIA_FUMETTO`), verso valori
+  non ancora provati e non usati negli ultimi 3 video; il lato nello sportello non conta, perché quel set non si
+  specchia. Il gancio il fumetto non lo disegna: fino al 13 dicembre i tentativi cambiavano solo quello, l'impronta
+  restava identica (distanza 0.000 misurata) e ogni video esauriva i 3 tentativi alla stessa distanza;
+- con più stili cambiano solo stile e gancio, perché voce e copione sono già pagati: frase finale e durata restano, e
+  restano anche musica, luce, apertura e chiusura;
 - al secondo tentativo cambia lo stile, verso uno mai usato negli ultimi 3 se c'è, altrimenti con la memoria più
   lunga possibile, e mai uno già provato: se non ce n'è uno libero la memoria si accorcia;
 - il gancio cambia al terzo tentativo, o già al secondo se il nuovo stile con lo stesso gancio è fra gli ultimi 3. In
@@ -567,6 +572,21 @@ sotto quelle di stile diverso. Il margine è piccolo e dipende dal peso della fo
   0.7.
 
 Le coppie dello stesso stile con un gancio diverso cadono a cavallo della soglia: 36 su 56 stanno sotto.
+
+**Taratura del fumetto** (13 dicembre 2026): 4 copioni di fixture (`tutte-le-scene`, `scene-nuove`, `reperti`,
+`veloce`) in cucina con lo stesso cast, ciascuno con la regia `classico/sinistra/carta` e con `reazione/destra/scheda`:
+
+| coppie, copioni diversi | n | distanza |
+|---|---|---|
+| stessa regia | 6 | 0.098–0.247 |
+| regia diversa | 12 | 0.248–0.325 |
+| stesso copione, solo il gancio diverso | 2 | 0.000 |
+| stesso copione, tentativo 2 e 3 | 4 | 0.127–0.255 |
+
+Con 0.32 quasi ogni coppia fumetto stava sotto: in produzione i video dal 4 al 12 dicembre erano a 0.31, 0.25, 0.21.
+`SOGLIA_FUMETTO` 0.25 sta fra le due classi, con un margine minimo: in produzione set e cast cambiano col contesto e
+allontanano le coppie, ma il campione è piccolo. Da rifare con i resoconti delle prime settimane (la riga
+«Somiglianza:» dice la distanza di ogni video).
 
 **Perché 3 video e non 5.** Gli stili sono 4 e la variante esclude solo gli ultimi 2. Con una finestra di 5, lo stile
 di uno degli ultimi 5 tornava nel 92 % dei casi. Siccome quasi tutte le coppie dello stesso stile cadono sotto la

@@ -14,6 +14,12 @@ export const CONFRONTATI = 3;
 export const MAX_TENTATIVI = 3;
 /** Sotto questa distanza dal video piu' vicino si cambia variante: taratura nel README. */
 export const SOGLIA = 0.32;
+/**
+ * Il fumetto ha uno stile solo e un set di personaggi comune: due copioni diversi con la stessa regia stanno a 0.10-0.25,
+ * con una regia diversa a 0.25-0.33 (taratura del 13 dicembre nel README). Con 0.32 ogni video esauriva i tentativi.
+ */
+export const SOGLIA_FUMETTO = 0.25;
+export const sogliaDi = (v: Pick<Variante, "stile">): number => (v.stile === "fumetto" ? SOGLIA_FUMETTO : SOGLIA);
 /** Il peso della forma (dHash) contro quello del colore medio nella distanza di un fotogramma: tarato col resto, vedi README. */
 export const PESO_FORMA = 0.65;
 const PESI = [2, 1, 1, 1, 1, 1];
@@ -86,9 +92,17 @@ export function confronta(impronta: Impronta, recenti: VoceStorico[]): { slug: s
 }
 
 // Come in scegliVariante: senza stile la voce e' di prima degli stili, cioe' scrivania.
-const valore = (v: Partial<Variante>, dim: "stile" | "gancio") => (dim === "stile" ? (v.stile ?? "scrivania") : v.gancio);
+const valore = (v: Partial<Variante>, dim: keyof Variante) => (dim === "stile" ? (v.stile ?? "scrivania") : v[dim]);
 
-function cambia<K extends "stile" | "gancio">(dim: K, slug: string, tentativo: number, provate: Variante[], recenti: Partial<Variante>[], attivi: Valori): Variante[K] {
+/**
+ * Il fumetto non disegna il gancio (lo leggeva solo il vecchio set di scene): cambiarlo lasciava l'impronta identica, e
+ * dal 4 dicembre ogni video esauriva i 3 tentativi alla stessa distanza. Il fumetto cambia aspetto con queste tre, che
+ * non toccano voce ne' copione: il montaggio delle inquadrature, il lato di chi spiega (lo sportello non si specchia) e
+ * il cartello.
+ */
+export const REGIA_FUMETTO = ["montaggio", "lato", "cartello"] as const;
+
+function cambia<K extends "stile" | "gancio" | (typeof REGIA_FUMETTO)[number]>(dim: K, slug: string, tentativo: number, provate: Variante[], recenti: Partial<Variante>[], attivi: Valori): Variante[K] {
   const nonProvate = (attivi[dim] as readonly Variante[K][]).filter((o) => !provate.some((p) => p[dim] === o));
   const opzioni = nonProvate.length > 0 ? nonProvate : (attivi[dim] as readonly Variante[K][]);
   const pesca = (libere: readonly Variante[K][]) => libere[hash(`${slug}:somiglianza:${dim}:${tentativo}`) % libere.length];
@@ -101,7 +115,8 @@ function cambia<K extends "stile" | "gancio">(dim: K, slug: string, tentativo: n
 }
 
 /**
- * La variante del tentativo `tentativo` (2 o 3): cambia lo stile; il gancio cambia al terzo, o gia' al secondo se lo stile
+ * La variante del tentativo `tentativo` (2 o 3): col fumetto cambiano montaggio, lato e cartello (`REGIA_FUMETTO`), verso
+ * valori non ancora provati e non usati di recente; con piu' stili cambia lo stile; il gancio cambia al terzo, o gia' al secondo se lo stile
  * nuovo con quel gancio e' fra gli ultimi `CONFRONTATI`, verso un gancio non usato con quello stile. Voce e copione sono gia' pagati:
  * frase finale e durata restano, come musica, luce, apertura e chiusura.
  */
@@ -112,7 +127,9 @@ export function prossimaVariante(slug: string, attuale: Variante, tentativo: num
   const conStile = recenti.slice(0, CONFRONTATI).filter((v) => valore(v, "stile") === stile);
   const coppiaRecente = conStile.some((v) => v.gancio === attuale.gancio);
   const gancio = unoStile || tentativo >= 3 || coppiaRecente ? cambia("gancio", slug, tentativo, provate, conStile, attivi) : attuale.gancio;
-  return { ...attuale, stile, gancio };
+  if (stile !== "fumetto") return { ...attuale, stile, gancio };
+  const regia = Object.fromEntries(REGIA_FUMETTO.map((d) => [d, cambia(d, slug, tentativo, provate, recenti, attivi)]));
+  return { ...attuale, stile, gancio, ...regia };
 }
 
 export interface Scelta {
@@ -128,7 +145,7 @@ interface Tentativo {
   vicino: { slug: string; distanza: number };
 }
 
-const nome = (v: Variante) => `${v.stile}/${v.gancio}`;
+const nome = (v: Variante) => (v.stile === "fumetto" ? `fumetto/${v.montaggio}/${v.lato}/${v.cartello}` : `${v.stile}/${v.gancio}`);
 const due = (n: number) => n.toFixed(2);
 const messaggio = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -155,7 +172,8 @@ export async function scegliDiversa(a: {
   }
   const vicino = confronta(prima, a.recenti);
   if (!vicino) return { variante: a.variante, impronta: prima, riga: "Somiglianza: nessun video recente con impronta, niente confronto" };
-  if (vicino.distanza >= SOGLIA) return { variante: a.variante, impronta: prima, riga: `Somiglianza: ok, distanza minima ${due(vicino.distanza)} da ${vicino.slug}` };
+  const soglia = sogliaDi(a.variante);
+  if (vicino.distanza >= soglia) return { variante: a.variante, impronta: prima, riga: `Somiglianza: ok, distanza minima ${due(vicino.distanza)} da ${vicino.slug}` };
 
   const fatti: Tentativo[] = [{ variante: a.variante, impronta: prima, vicino }];
   const provate = [a.variante];
@@ -179,7 +197,7 @@ export async function scegliDiversa(a: {
       const imp = await a.impronta(v);
       const c = confronta(imp, a.recenti) as Tentativo["vicino"];
       fatti.push({ variante: v, impronta: imp, vicino: c });
-      if (c.distanza >= SOGLIA) {
+      if (c.distanza >= soglia) {
         const cambi = provate.length - 1;
         return { variante: v, impronta: imp, riga: `Somiglianza: cambiata variante ${cambi} ${cambi === 1 ? "volta" : "volte"} (${note.join("; ")}), ok con ${nome(v)}, distanza minima ${due(c.distanza)} da ${c.slug}` };
       }
@@ -190,7 +208,7 @@ export async function scegliDiversa(a: {
     }
   }
   const lontano = fatti.reduce((m, f) => (f.vicino.distanza > m.vicino.distanza ? f : m));
-  const perche = interrotto ? `controllo interrotto: ${interrotto}` : `${MAX_TENTATIVI} tentativi sotto soglia ${due(SOGLIA)}`;
+  const perche = interrotto ? `controllo interrotto: ${interrotto}` : `${MAX_TENTATIVI} tentativi sotto soglia ${due(soglia)}`;
   return {
     variante: lontano.variante,
     impronta: lontano.impronta,

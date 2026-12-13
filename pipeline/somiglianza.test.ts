@@ -22,6 +22,8 @@ import {
   prossimaVariante,
   scegliDiversa,
   SOGLIA,
+  SOGLIA_FUMETTO,
+  sogliaDi,
   ULTIMO_TENTATIVO_MINUTI,
 } from "./somiglianza.ts";
 import type { VoceStorico } from "./storico.ts";
@@ -189,7 +191,7 @@ test("troppo simile: cambia variante, rifa' l'impaginazione e si ferma alla prim
   assert.deepEqual(f.chiamate.impaginazione, [`${v2.stile}/${v2.gancio}`]);
   assert.equal(f.chiamate.impronta.length, 2);
   assert.match(r.riga, /cambiata variante 1 volta/);
-  assert.match(r.riga, new RegExp(`ok con ${v2.stile}/${v2.gancio}`));
+  assert.match(r.riga, new RegExp(`ok con fumetto/${v2.montaggio}/${v2.lato}/${v2.cartello}`));
 });
 
 test("dopo 3 tentativi tutti sotto soglia tiene la piu' lontana e lo dice", async () => {
@@ -294,4 +296,33 @@ test("con lo stile unico della rubrica la variante successiva resta nello stile 
   const n = prossimaVariante("slug", v, 2, [v], [], unico);
   assert.equal(n.stile, "cronaca");
   assert.notEqual(n.gancio, "scena");
+});
+
+test("col fumetto i tentativi cambiano montaggio, lato e cartello: il gancio da solo non sposta l'impronta", () => {
+  const v1: Variante = { ...VARIANTE_BASE, stile: "fumetto", montaggio: "classico", lato: "sinistra", cartello: "carta" };
+  for (let t = 0; t < 30; t++) {
+    const slug = `fumetto-${t}`;
+    const v2 = prossimaVariante(slug, v1, 2, [v1], []);
+    const v3 = prossimaVariante(slug, v2, 3, [v1, v2], []);
+    assert.equal(v2.stile, "fumetto");
+    assert.notEqual(v2.montaggio, v1.montaggio);
+    assert.equal(v2.lato, "destra");
+    assert.notEqual(v2.cartello, v1.cartello);
+    assert.ok(![v1.montaggio, v2.montaggio].includes(v3.montaggio), "il terzo non riprova un montaggio gia' provato");
+    assert.ok(![v1.cartello, v2.cartello].includes(v3.cartello));
+    // voce e copione sono pagati: durata, chiusura, ambiente e cast restano
+    for (const k of ["durata", "chiusura", "ambiente", "spiega", "ascolta", "vestiti"] as const) assert.equal(v3[k], v1[k]);
+  }
+});
+
+test("col fumetto il tentativo evita il montaggio dei video recenti", () => {
+  const v1: Variante = { ...VARIANTE_BASE, stile: "fumetto", montaggio: "classico" };
+  const recenti = [{ montaggio: "reazione" }, { montaggio: "dialogo" }] as Partial<Variante>[];
+  for (let t = 0; t < 20; t++) assert.equal(prossimaVariante(`r${t}`, v1, 2, [v1], recenti).montaggio, "diretto");
+});
+
+test("il fumetto ha la sua soglia, tarata sulle coppie fumetto: fra stessa regia e regia diversa", () => {
+  assert.equal(sogliaDi({ stile: "fumetto" }), SOGLIA_FUMETTO);
+  assert.equal(sogliaDi({ stile: "scrivania" }), SOGLIA);
+  assert.ok(SOGLIA_FUMETTO > 0.247 && SOGLIA_FUMETTO < SOGLIA, "sopra le coppie con la stessa regia (max 0.247 il 13 dicembre)");
 });

@@ -27,8 +27,19 @@ const mescolaHex = (hex: string, con: string, t: number): string => {
   return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 };
 const HEX = /^#[0-9a-f]{6}$/i;
-/** Il tono d'ombra di un colore: scurito verso un viola freddo, come l'ombra di una luce calda. Non hex: null. */
-export const tonoOmbra = (hex: string, t = 0.3): string | null => (HEX.test(hex) ? mescolaHex(hex, "#5a2848", t) : null);
+/** Il colore `hex` moltiplicato per `per` dosato a `t`: mai piu' chiaro dell'originale. */
+const moltiplicaHex = (hex: string, per: string, t: number): string => {
+  const a = parseInt(hex.slice(1), 16);
+  const b = parseInt(per.slice(1), 16);
+  const c = [16, 8, 0].map((k) => Math.round(((a >> k) & 255) * (1 - t * (1 - ((b >> k) & 255) / 255))));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+};
+/**
+ * Il tono d'ombra di un colore: moltiplicato per un viola freddo, come l'ombra di una luce calda. Non hex: null.
+ * Moltiplicare (non mescolare) tiene l'ombra sempre piu' scura della base: sui capelli quasi neri un mescolamento
+ * verso il viola dava un'ombra piu' chiara e violacea, un blocco che sembrava un errore.
+ */
+export const tonoOmbra = (hex: string, t = 0.3): string | null => (HEX.test(hex) ? moltiplicaHex(hex, "#6a4070", t) : null);
 /** Il tono di luce di un colore: schiarito verso un crema caldo. */
 export const tonoLuce = (hex: string, t = 0.28): string | null => (HEX.test(hex) ? mescolaHex(hex, "#fff6e2", t) : null);
 

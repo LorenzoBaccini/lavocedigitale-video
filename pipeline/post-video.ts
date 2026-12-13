@@ -10,10 +10,10 @@ export interface PostVideo {
 }
 
 /**
- * Il testo del post del video: il gancio e la domanda finale in forma scritta («dieci» → «10») e gli hashtag. Il link
+ * Il testo del post del video: il gancio e la domanda finale in forma scritta («dieci» → «10»), l'invito a seguire e gli hashtag. Il link
  * va nel primo commento: Meta consiglia descrizioni dei reel senza link. Diverso dal post dell'articolo uscito poco
- * prima: X scarta i testi duplicati. Se non sta nei 280 caratteri di X si tolgono gli hashtag, poi la domanda, poi si
- * accorcia il gancio.
+ * prima: X scarta i testi duplicati. Se non sta nei 280 caratteri di X si tolgono gli hashtag, poi l'invito, poi la
+ * domanda, poi si accorcia il gancio.
  */
 export function buildVideoPost(a: Pick<ArticoloVideo, "titolo" | "url" | "tags">, storyboard: Storyboard): PostVideo {
   const gancio = testoAschermo(storyboard.frasi[0]?.testo ?? a.titolo).trim();
@@ -21,7 +21,8 @@ export function buildVideoPost(a: Pick<ArticoloVideo, "titolo" | "url" | "tags">
   const domanda = ultima && ultima.scena.tipo === "chiusura" && storyboard.frasi.length > 1 ? testoAschermo(ultima.testo).trim() : "";
   const commento = `${COMMENTO} ${a.url}`;
   const prove = [
-    [gancio, domanda, socialHashtags(a.tags)],
+    [gancio, domanda, SEGUI, socialHashtags(a.tags)],
+    [gancio, domanda, SEGUI],
     [gancio, domanda],
     [gancio],
   ].map((parti) => parti.filter(Boolean).join("\n\n"));
@@ -31,3 +32,5 @@ export function buildVideoPost(a: Pick<ArticoloVideo, "titolo" | "url" | "tags">
 }
 
 export const COMMENTO = "Tutti i dettagli e come difendersi:";
+/** L'invito a seguire, discreto: dice che cosa ci si guadagna, non lo chiede (niente like, commenti o condivisioni). */
+export const SEGUI = "Ogni giorno una notizia tech spiegata semplice: segui la pagina per non perderti la prossima.";

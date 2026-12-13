@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import type { Storyboard } from "../src/storyboard/tipi.ts";
 import { xPostLength } from "./canali/testo-x.ts";
-import { buildVideoPost } from "./post-video.ts";
+import { buildVideoPost, SEGUI } from "./post-video.ts";
 
 const storyboard = JSON.parse(readFileSync(new URL("../fixtures/veloce.storyboard.json", import.meta.url), "utf8")) as Storyboard;
 const SLUG = "installare-windows-10-usb-dopo-fine-supporto";
@@ -15,11 +15,14 @@ const articolo = {
   tags: ["windows-10", "usb", "sicurezza"],
 };
 
-test("il post apre con il gancio in forma scritta, poi la domanda finale e gli hashtag; il link va nel primo commento", () => {
+test("il post apre con il gancio in forma scritta, poi la domanda finale, l'invito a seguire e gli hashtag; il link va nel primo commento", () => {
   const { testo, commento } = buildVideoPost(articolo, storyboard);
-  const [gancio, domanda, tag] = testo.split("\n\n");
+  const [gancio, domanda, segui, tag] = testo.split("\n\n");
   assert.equal(gancio, "Reinstallare Windows 10 oggi ha una trappola.");
   assert.equal(domanda, "Tu lo reinstalleresti o lo terresti com'è?");
+  assert.equal(segui, SEGUI);
+  assert.match(segui, /segui la pagina/);
+  assert.doesNotMatch(segui, /like|commenta|condividi/i);
   assert.equal(tag, "#windows10 #usb #sicurezza");
   assert.ok(!testo.includes("https://"));
   assert.ok(commento.endsWith(URL_ARTICOLO));

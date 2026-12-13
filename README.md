@@ -89,6 +89,13 @@ Nessuna chiave fissa, nessun ID di account nel repo.
    La validazione vuole il gancio di al massimo 10 parole e senza «?», l'ultima frase una domanda di al massimo 12
    parole con scena `chiusura`, nessuna frase con «link» o «articolo», nessuna parentesi quadra nel testo, i `tono`
    dell'elenco e al massimo due fra `sussurrato` e `ironico`. Vedi [Le chiusure](#le-chiusure).
+   **Rilettura per la chiarezza** (`pipeline/chiarezza.ts`, `agent-chiarezza.md`): il copione valido passa a un
+   secondo `claude -p`, un lettore che non sa niente di tecnologia e lo sente una volta sola. Segnala al massimo
+   cinque frasi in cui si perde (sigle non spiegate, soggetto mancante, salti, mistero, frasi forzate, notizia detta
+   male); l'autore le riscrive con le stesse regole e la stessa validazione, con un giro di correzione. Mai bloccante:
+   una chiamata fallita o una riscrittura che non passa lasciano il copione già valido. Le risposte finiscono
+   nell'artifact come `storyboard-claude-lettore.txt`, `-chiaro.txt`, `-chiaro-2.txt`. Dal 13 dicembre 2026 la
+   durata `corta` è fuori rotazione (`ATTIVI.durata`): in quattro frasi la notizia non si capiva.
 2. **Voce** (`pipeline/voce-elevenlabs.ts`): una sola chiamata all'endpoint `with-timestamps`, con il tag
    eleven_v3 del `tono` davanti a ogni frase (`[serious]`, `[whispers]`…, `TAG_TONO` in `src/storyboard/tipi.ts`) e
    stabilità 0,5; poi ffmpeg accelera l'mp3 a 1,1× (`RITMO`) e i tempi si dividono per 1,1. I tag tornano

@@ -56,7 +56,7 @@ test("la pipeline sceglie solo i valori attivi: stili, ganci, chiusure e durate 
   assert.deepEqual(ATTIVI.stile, ["fumetto"], "la rubrica ha un solo stile, la sua firma");
   assert.deepEqual(ATTIVI.gancio, ["scena", "parola", "diviso"]);
   assert.deepEqual(ATTIVI.chiusura, ["cartolina"]);
-  assert.deepEqual(ATTIVI.durata, ["corta", "media", "lunga"]);
+  assert.deepEqual(ATTIVI.durata, ["media", "lunga"], "niente corta: in 4 frasi la notizia non si capiva");
   assert.deepEqual(ATTIVI.gancioTesto, ["errore", "segreto", "posta", "smentita", "situazione"]);
   for (const s of SLUGS) {
     const v = scegliVariante(s, [{ stile: "scrivania", gancio: "scena", chiusura: "cartolina", durata: "media" }]);
@@ -64,7 +64,7 @@ test("la pipeline sceglie solo i valori attivi: stili, ganci, chiusure e durate 
   }
 });
 
-test("la durata non ripete quella dell'ultimo video, e sugli slug passano tutte e tre", () => {
+test("la durata non ripete quella dell'ultimo video, e sugli slug passano tutte e due le attive", () => {
   const viste = new Set<string>();
   for (const s of SLUGS) {
     for (const ultima of ["corta", "media", "lunga"] as const) {
@@ -73,7 +73,7 @@ test("la durata non ripete quella dell'ultimo video, e sugli slug passano tutte 
       viste.add(v.durata);
     }
   }
-  assert.deepEqual([...viste].sort(), ["corta", "lunga", "media"]);
+  assert.deepEqual([...viste].sort(), ["lunga", "media"]);
 });
 
 test("con meno valori attivi che video esclusi la memoria si accorcia: l'ultimo valore non si ripete mai", () => {

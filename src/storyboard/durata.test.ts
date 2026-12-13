@@ -48,7 +48,7 @@ test("i limiti per durata sono quelli della spec del format veloce", () => {
     lunga: { frasi: { min: 7, max: 8 }, parole: { min: 56, max: 72 }, secondi: { min: 22, max: 28 } },
   });
   assert.deepEqual(Object.keys(LIMITI_DURATA), [...DURATE]);
-  assert.deepEqual(ATTIVI.durata, ["corta", "media", "lunga"]);
+  assert.deepEqual(ATTIVI.durata, ["media", "lunga"]);
 });
 
 for (const durata of DURATE) {

@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 
 import { cifreMancanti } from "../src/storyboard/cifre.ts";
 import { erroriEmozione } from "../src/storyboard/emozione.ts";
-import type { NomeGancioTesto, Variante } from "../src/editoriale/variante.ts";
-import { LIMITI_DURATA } from "../src/storyboard/tipi.ts";
+import { DURATE } from "../src/editoriale/variante.ts";
+import type { NomeDurata, NomeGancioTesto, Variante } from "../src/editoriale/variante.ts";
+import { contaParole, LIMITI_DURATA } from "../src/storyboard/tipi.ts";
 import type { Storyboard } from "../src/storyboard/tipi.ts";
 import { erroriVarieta, validaStoryboard, VIDEO_CONFRONTATI } from "../src/storyboard/valida.ts";
 import type { ArticoloVideo } from "./articolo.ts";
@@ -126,6 +127,31 @@ export async function scriviStoryboard(
 
   // lo slug decide i percorsi su disco: vale quello dell'articolo, mai quello scritto dal modello
   return { ...esito.storyboard, slug: a.slug };
+}
+
+/**
+ * Il copione scritto a mano (un video da rifare): stessi controlli del copione di Claude (schema, durata, emozione,
+ * varieta', cifre), nessun ritentativo e nessuna rilettura. Non valido: `StoryboardScartato` con gli errori.
+ */
+export function usaCopione(testo: string, a: ArticoloVideo, misura: Misura, recenti: string[][] = []): Storyboard {
+  const esito = valida(testo, misura, recenti, a.testo);
+  if ("errori" in esito) throw new StoryboardScartato(`copione scritto a mano non valido: ${esito.errori.join("; ")}`);
+  return { ...esito.storyboard, slug: a.slug };
+}
+
+/** La durata in cui sta un copione (frasi e parole), la piu' corta che lo accetta; undefined se non sta in nessuna. */
+export function durataDelCopione(testo: string): NomeDurata | undefined {
+  let frasi: { testo?: unknown }[];
+  try {
+    frasi = (JSON.parse(togliBlocco(testo)) as { frasi?: { testo?: unknown }[] }).frasi ?? [];
+  } catch {
+    return undefined;
+  }
+  const parole = frasi.reduce((n, f) => n + (typeof f.testo === "string" ? contaParole(f.testo) : 0), 0);
+  return DURATE.find((d) => {
+    const l = LIMITI_DURATA[d];
+    return frasi.length >= l.frasi.min && frasi.length <= l.frasi.max && parole >= l.parole.min && parole <= l.parole.max;
+  });
 }
 
 /** Il messaggio d'errore di `claude -p`: la CLI scrive alcuni errori (login, token) su stdout, quindi senza stderr vale l'inizio di stdout. */

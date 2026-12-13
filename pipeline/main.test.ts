@@ -637,3 +637,40 @@ test("se nemmeno i testi ridotti stanno, si salta con il problema", async () => 
   assert.equal(esito.stato, "saltato");
   assert.equal(f.n("render"), 0);
 });
+
+test("rifai: un video gia' pubblicato si rifa', su una chiave nuova, e lo storico tiene solo la versione nuova", async () => {
+  const vecchio = voceStorico(SLUG, VARIANTE_BASE, ["gancio", "data", "chiusura"]);
+  const altro = voceStorico("altro", VARIANTE_BASE, ["gancio", "telefono", "chiusura"]);
+  let scritto = "";
+  const f = finte({
+    esisteVideo: async () => true,
+    leggiStorico: async () => JSON.stringify({ recenti: [vecchio, altro], pubblicati: [SLUG, "altro"] }),
+    scriviStorico: async (t) => {
+      scritto = t;
+    },
+  });
+  const esito = await eseguiPipeline(SLUG, { prova: false, rifai: true }, f.dip);
+  assert.equal(esito.stato, "pubblicato");
+  assert.deepEqual(f.chiamate.scriviStoryboard[0][1], [["gancio", "telefono"]], "la versione vecchia non conta fra i recenti");
+  const nome = String(f.chiamate.caricaVideo[0][1]);
+  assert.match(nome, new RegExp(`^${SLUG}-r[0-9a-z]+$`), "la chiave vecchia e' in cache: serve un nome nuovo");
+  const storico = JSON.parse(scritto);
+  assert.deepEqual(storico.recenti.map((v: { slug: string }) => v.slug), [SLUG, "altro"]);
+  assert.deepEqual(storico.pubblicati, [SLUG, "altro"]);
+  assert.ok(esito.righe.includes("Rifatto: sostituisce il video già pubblicato"));
+});
+
+test("senza rifai un video gia' pubblicato resta saltato", async () => {
+  const f = finte({ leggiStorico: async () => JSON.stringify({ recenti: [], pubblicati: [SLUG] }) });
+  assert.equal((await eseguiPipeline(SLUG, { prova: false }, f.dip)).stato, "saltato");
+});
+
+test("copione scritto a mano: la sua durata vince su quella della variante e il resoconto lo dice", async () => {
+  for (const durata of ["corta", "media", "lunga"] as const) {
+    const f = finte();
+    const esito = await eseguiPipeline(SLUG, { prova: true, copione: { durata } }, f.dip);
+    assert.equal(esito.variante?.durata, durata);
+    assert.deepEqual((f.chiamate.scriviStoryboard[0][2] as { durata: string }).durata, durata);
+    assert.ok(esito.righe.includes("Copione: scritto a mano, senza rilettura"));
+  }
+});

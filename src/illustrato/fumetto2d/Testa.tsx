@@ -6,6 +6,7 @@ import { CapelliRaccolti } from "./CapelliRaccolti";
 import type { P } from "./forme";
 import { mossa, traccia } from "./forme";
 import { Pezzo } from "./Pezzo";
+import { falce, Riflesso } from "./Riflesso";
 import { riga, TRATTO } from "./stile";
 import type { ColoriViso, Vista } from "./Viso";
 import { Viso } from "./Viso";
@@ -95,8 +96,26 @@ const CALOTTA_PROFILO = `${FRANGIA_PROFILO} C 0 -100 -10 -130 -10 -150 C 40 -166
 
 type Strato = "dietro" | "davanti";
 // l'ombra che i capelli fanno sulla fronte; con la fronte scoperta sale sotto l'attaccatura
-const ombraFronte = (vista: Vista, dy: number) =>
-  vista === "profilo" ? `M -10 ${-76 + dy} L 90 ${-76 + dy} L 90 ${-44 + dy} L -10 ${-44 + dy} Z` : `M -80 ${-60 + dy} L 80 ${-60 + dy} L 80 ${-38 + dy} L -80 ${-38 + dy} Z`;
+// sotto un'attaccatura curva (lisci, stempiati, raccolti) l'ombra segue la curva, non e' una fascia dritta
+const ATTACCATURA: Partial<Record<Pettinatura, string>> = {
+  lisci: "M -82 -24 Q -76 -60 -60 -72 Q -40 -74 -6 -84 Q 30 -96 66 -76 Q 80 -62 82 -24",
+  stempiati: "M -82 -24 Q -76 -76 -60 -88 Q -40 -74 -6 -84 Q 30 -96 66 -92 Q 80 -78 82 -24",
+  raccolti: "M -80 -24 Q -70 -66 -44 -84 Q 0 -102 44 -84 Q 70 -66 80 -24",
+};
+function ombraFronte(vista: Vista, pettinatura: Pettinatura) {
+  const dy = pettinatura === "raccolti" ? -36 : 0;
+  if (vista === "profilo") return `M -10 ${-76 + dy} L 90 ${-76 + dy} L 90 ${-44 + dy} L -10 ${-44 + dy} Z`;
+  const curva = ATTACCATURA[pettinatura];
+  if (!curva) return `M -80 ${-60 + dy} L 80 ${-60 + dy} L 80 ${-38 + dy} L -80 ${-38 + dy} Z`;
+  // la curva, poi la stessa scesa di 20 e ripercorsa al contrario: una falce sotto i capelli
+  const punti = curva.replace(/[MQ]/g, " ").trim().split(/\s+/).map(Number);
+  const giu: number[][] = [];
+  for (let i = 0; i < punti.length; i += 2) giu.push([punti[i], punti[i + 1] + 20]);
+  const ritorno = giu.reverse();
+  let d = `${curva} L ${ritorno[0][0]} ${ritorno[0][1]}`;
+  for (let i = 1; i + 1 < ritorno.length; i += 2) d += ` Q ${ritorno[i][0]} ${ritorno[i][1]} ${ritorno[i + 1][0]} ${ritorno[i + 1][1]}`;
+  return `${d} Z`;
+}
 export type Pettinatura = "lunghi" | "corti" | "raccolti" | "lisci" | "stempiati" | "caschetto";
 // le pettinature corte, tutte sopra il viso; i capelli lunghi hanno anche lo strato dietro e stanno qui sotto
 const CAPELLI: Record<Exclude<Pettinatura, "lunghi">, (vista: Vista, colore: string) => React.ReactNode> = {
@@ -129,17 +148,18 @@ export const Testa: React.FC<{
   barba?: boolean;
   occhiali?: boolean;
   rughe?: boolean;
+  ciglia?: boolean;
   ondeggia?: number;
-}> = ({ vista, strato, l, chiusa, apri, colori, capelli, pettinatura = "lunghi", barba, occhiali, rughe, ondeggia = 0 }) => {
+}> = ({ vista, strato, l, chiusa, apri, colori, capelli, pettinatura = "lunghi", barba, occhiali, rughe, ciglia, ondeggia = 0 }) => {
   const orecchie = ORECCHIE[vista].map(([x, lato]) => <Orecchio key={x} x={x} lato={lato} pelle={colori.pelle} />);
   const viso = (
     <>
       <Pezzo
         d={FACCIA[vista]}
         fill={colori.pelle}
-        ombra={`${ombraFronte(vista, pettinatura === "raccolti" ? -36 : 0)} ${barba ? BARBA[vista] : ""}`}
+        ombra={`${ombraFronte(vista, pettinatura)} ${barba ? BARBA[vista] : ""}`}
       />
-      <Viso vista={vista} l={l} chiusa={chiusa} apri={apri} colori={colori} occhiali={occhiali} rughe={rughe} />
+      <Viso vista={vista} l={l} chiusa={chiusa} apri={apri} colori={colori} occhiali={occhiali} rughe={rughe} ciglia={ciglia} />
     </>
   );
   if (pettinatura !== "lunghi") {
@@ -166,6 +186,7 @@ export const Testa: React.FC<{
         </g>
         {orecchie}
         <path d={CALOTTA_PROFILO} fill={capelli} />
+        <Riflesso d={falce(20, -70, 54, 82, 70, 140, 11)} colore={capelli} />
         <path d={FRANGIA_PROFILO} {...riga(TRATTO)} />
         <path d="M 72 -62 C 76 -120 40 -166 -10 -150" {...riga(TRATTO)} />
       </g>
@@ -191,6 +212,7 @@ export const Testa: React.FC<{
       {viso}
       <g transform={vista === "tre4" ? "translate(4 0) scale(1.02 1)" : undefined}>
         <path d={CALOTTA} fill={capelli} />
+        <Riflesso d={`${falce(0, -60, 70, 84, 112, 160, 12)} ${falce(0, -60, 70, 84, 20, 68, 12)}`} colore={capelli} />
         <path d={FRANGIA} {...riga(TRATTO)} />
         <path d={RIGA_IN_MEZZO} {...riga(TRATTO * 0.6)} />
       </g>

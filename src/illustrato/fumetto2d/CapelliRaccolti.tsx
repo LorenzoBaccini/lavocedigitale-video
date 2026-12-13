@@ -1,4 +1,5 @@
 import { Pezzo } from "./Pezzo";
+import { falce, Riflesso } from "./Riflesso";
 import { riga, TRATTO } from "./stile";
 import type { Vista } from "./Viso";
 
@@ -23,6 +24,7 @@ export const CapelliRaccolti: React.FC<{ vista: Vista; colore: string }> = ({ vi
       <path d={`M ${cx - r * 0.5} ${cy - r * 0.3} Q ${cx} ${cy - r * 0.7} ${cx + r * 0.5} ${cy - r * 0.2}`} {...riga(TRATTO * 0.45)} />
       <Pezzo d={CALOTTA[k]} fill={colore} ombra="M -140 -60 L 140 -60 L 140 20 L -140 20 Z" fitta />
       <path d={RIGHE[k]} {...riga(TRATTO * 0.45)} />
+      <Riflesso d={`${k === "profilo" ? falce(-10, -78, 62, 70, 80, 150, 12) : falce(0, -76, 70, 76, 100, 158, 13)} ${falce(cx, cy, r * 0.8, r * 0.72, 110, 170, 8)}`} colore={colore} />
     </g>
   );
 };

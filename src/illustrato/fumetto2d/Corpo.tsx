@@ -3,6 +3,8 @@ import { useId } from "react";
 import type { P } from "./forme";
 import { capsula, liscia, traccia } from "./forme";
 import { Cosce, GambeSedute } from "./GambeSedute";
+import type { Mano } from "./Mani";
+import { ManoFumetto } from "./Mani";
 import { Pezzo } from "./Pezzo";
 import { Scarpa, ScarpaProfilo } from "./Scarpe";
 import { ConScala, contorno, riga, SCALA_MANO, TRATTO, useRetino } from "./stile";
@@ -10,12 +12,13 @@ import type { Vista } from "./Viso";
 
 // `lunga`: la maglietta arriva sui jeans e il busto e' dritto, senza petto; `bottoni`: e' un cardigan abbottonato
 export type Vestiti = { pelle: string; maglia: string; jeans: string; scarpe: string; schermo: string; lunga?: boolean; bottoni?: boolean };
-export type Mano = "giu" | "aperta" | "telefono";
+export type { Mano } from "./Mani";
 /**
  * Gli angoli di un braccio, in gradi: la spalla (0 = giu', positivo in fuori) e il gomito (negativo piega in dentro).
- * `scorcio` accorcia l'avambraccio quando punta verso chi guarda (1 = di lato).
+ * `scorcio` accorcia l'avambraccio quando punta verso chi guarda (1 = di lato); `polso` piega la mano (gradi, positivo verso
+ * il fuori del gomito: la mano aperta si gira col palmo in su invece di salutare).
  */
-export type Braccio = { spalla: number; gomito: number; mano: Mano; scorcio?: number };
+export type Braccio = { spalla: number; gomito: number; mano: Mano; scorcio?: number; polso?: number };
 
 // le misure prese dalle tavole: le mani arrivano a meta' coscia, la maglietta corta lascia scoperta la pancia
 const SPALLA = 86;
@@ -24,58 +27,6 @@ const OMERO = 262;
 const AVAMBRACCIO = 206;
 const COLLO: [number, number] = [-1206, -1124];
 const davanti = (b: Braccio) => b.gomito < -60;
-
-// le dita aperte: dove attaccano sul palmo, l'angolo e la lunghezza
-const DITA: [number, number, number][] = [[-14, 16, 34], [-5, 5, 42], [4, -4, 42], [13, -14, 34]];
-
-/** La mano a fine avambraccio, grande come nelle tavole: giu' con le dita accostate, aperta, o col telefono stretto. */
-function Mano({ tipo, v }: { tipo: Mano; v: Vestiti }) {
-  const retino = useRetino();
-  if (tipo === "telefono") {
-    // il telefono sta di traverso alla mano (il lato lungo e' perpendicolare all'avambraccio), come quando lo si regge e lo si guarda:
-    // il palmo lo sostiene da sotto, il pollice sta davanti su un lato, le altre dita girano dall'altro
-    return (
-      <g>
-        <Pezzo d="M -20 -4 C -26 30 -20 62 -4 76 C 12 86 26 70 26 40 L 20 -4 Z" fill={v.pelle} />
-        <g transform="translate(0 52)">
-          <rect x={-70} y={-34} width={140} height={74} rx={12} {...contorno("#2b2e36")} />
-          <rect x={-58} y={-22} width={20} height={20} rx={6} {...contorno("#3d424c", TRATTO * 0.55)} />
-        </g>
-        <g transform="scale(-1 1)">
-          <Pezzo d="M -80 22 Q -50 14 -44 38 Q -46 62 -74 62 Q -86 44 -80 22 Z" fill={v.pelle} />
-          <Pezzo d="M 56 6 Q 84 4 84 18 Q 82 30 56 28 Z M 56 32 Q 86 30 86 44 Q 84 56 56 54 Z M 56 58 Q 82 56 82 68 Q 80 78 56 78 Z" fill={v.pelle} />
-        </g>
-      </g>
-    );
-  }
-  if (tipo === "aperta") {
-    // il palmo e le dita a ventaglio: i contorni sotto, i riempimenti sopra, cosi' e' una sagoma sola
-    const pezzi = [
-      { d: "M -19 -4 C -24 20 -22 40 -18 56 L 18 56 C 22 38 22 16 19 -4 Z", t: "" },
-      ...DITA.map(([x, a, l]) => ({ d: capsula(l, 11, 10), t: `translate(${x} 50) rotate(${a})` })),
-      { d: capsula(30, 13, 11), t: "translate(16 14) rotate(-58)" },
-    ];
-    return (
-      <g>
-        {pezzi.map((p, i) => <path key={i} d={p.d} transform={p.t} {...riga(TRATTO * 2)} />)}
-        {pezzi.map((p, i) => <path key={i} d={p.d} transform={p.t} fill={v.pelle} />)}
-        <path d="M 8 -4 L 20 -4 L 20 56 L 8 56 Z" fill={retino()} />
-        <path d="M -10 30 Q 0 40 12 30" {...riga(TRATTO * 0.4)} />
-      </g>
-    );
-  }
-  return (
-    <g>
-      <Pezzo
-        d="M -19 -4 C -26 20 -26 42 -23 58 L -24 86 Q -23 94 -17 94 Q -12 94 -12 87 L -11 70 L -9 96 Q -8 103 -2 103 Q 3 103 3 96 L 4 70 L 7 94 Q 8 100 13 100 Q 18 99 18 92 L 18 66 Q 24 44 20 -4 Z"
-        fill={v.pelle}
-        ombra="M 8 -4 L 30 -4 L 30 104 L 8 104 Z"
-      />
-      <path d="M 16 16 C 28 28 28 48 18 58" {...riga(TRATTO * 0.55)} />
-      <path d="M -14 52 Q -10 56 -6 52 M 0 54 Q 4 58 8 54" {...riga(TRATTO * 0.4)} />
-    </g>
-  );
-}
 
 /**
  * Il braccio: l'omero con la manica corta, l'avambraccio nudo, il polso, la mano; due pezzi che ruotano. Il contorno
@@ -89,10 +40,23 @@ function BraccioUno({ b, v }: { b: Braccio; v: Vestiti }) {
   const piatta = (b.scorcio ?? 1) < 0.5;
   const id = useId().replace(/:/g, "");
   const retino = useRetino();
+  // la mano col palmo in su: il pollice resta in alto da qualunque parte pieghi il gomito; di scorcio (posata sulle
+  // ginocchia, vista dall'alto) e' anche piu' corta
+  const mano = (strato: "contorno" | "pieno") => (
+    <g transform={`translate(0 ${lungo + 4}) rotate(${(b.polso ?? 0) * (b.gomito > 0 ? -1 : 1)}) scale(${b.mano === "aperta" && b.gomito > 0 ? -SCALA_MANO : SCALA_MANO} ${piatta ? 0.7 : SCALA_MANO})`}>
+      <ConScala scala={piatta ? "MS" : "M"}>
+        <ManoFumetto tipo={b.mano} pelle={v.pelle} strato={strato} />
+      </ConScala>
+    </g>
+  );
   return (
     <g transform={`rotate(${b.spalla})`}>
+      {/* tutti i contorni sotto, tutti i riempimenti sopra: spalla, gomito e polso restano una sagoma sola */}
       <path d={omero} {...riga(TRATTO * 2)} />
-      <path d={avambraccio} transform={gomito} {...riga(TRATTO * 2)} />
+      <g transform={gomito}>
+        <path d={avambraccio} {...riga(TRATTO * 2)} />
+        {mano("contorno")}
+      </g>
       <path d={omero} fill={v.pelle} />
       <clipPath id={`omero${id}`}>
         <path d={omero} />
@@ -104,13 +68,7 @@ function BraccioUno({ b, v }: { b: Braccio; v: Vestiti }) {
           <path d={avambraccio} />
         </clipPath>
         <rect x={8} y={-30} width={20} height={lungo + 40} fill={retino()} clipPath={`url(#avambraccio${id})`} />
-        {/* la mano aperta col palmo in su: il pollice resta in alto da qualunque parte pieghi il gomito; di scorcio (posata sulle
-            ginocchia, vista dall'alto) e' anche piu' corta */}
-        <g transform={`translate(0 ${lungo + 4}) scale(${b.mano === "aperta" && b.gomito > 0 ? -SCALA_MANO : SCALA_MANO} ${piatta ? 0.7 : SCALA_MANO})`}>
-          <ConScala scala={piatta ? "MS" : "M"}>
-            <Mano tipo={b.mano} v={v} />
-          </ConScala>
-        </g>
+        {mano("pieno")}
       </g>
       {/* la manica corta sopra l'omero */}
       <Pezzo d="M -36 0 Q 0 -22 36 0 L 40 130 Q 0 142 -40 130 Z" fill={v.maglia} ombra="M 24 -40 L 50 -40 L 50 150 L 24 150 Z" />

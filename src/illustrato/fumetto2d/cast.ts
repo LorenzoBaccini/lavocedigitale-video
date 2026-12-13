@@ -6,6 +6,7 @@ export const BEA = {
   vestiti: { pelle: "#f6d3b8", maglia: "#e3a62f", jeans: "#5b9bc6", scarpe: "#f5f2ea", schermo: "#dfe7ee" },
   viso: { pelle: "#f6d3b8", iride: "#4f8e8a", peli: "#5a2410", labbra: "#b85a50" },
   capelli: "#a4471f",
+  ciglia: true,
 };
 
 export const TEO = {
@@ -46,6 +47,7 @@ export const ANNA = {
   viso: { pelle: "#8d5b3e", iride: "#3a2616", peli: "#1a1210", labbra: "#7a3f34" },
   capelli: "#1a1210",
   pettinatura: "caschetto" as const,
+  ciglia: true,
 };
 
 export const CAST = { bea: BEA, teo: TEO, nonna: NONNA, marco: MARCO, luca: LUCA, anna: ANNA } satisfies Record<NomeCast, unknown>;

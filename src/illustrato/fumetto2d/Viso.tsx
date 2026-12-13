@@ -1,7 +1,7 @@
 import type { Lineamenti } from "../modelli/testa/lineamenti";
 import type { P } from "./forme";
 import { liscia } from "./forme";
-import { contorno, INCHIOSTRO, riga, TRATTO, useRetino } from "./stile";
+import { contorno, INCHIOSTRO, riga, schiarisci, TRATTO, useRetino } from "./stile";
 
 export type Vista = "fronte" | "tre4" | "profilo";
 export type ColoriViso = { pelle: string; iride: string; peli: string; labbra: string };
@@ -18,7 +18,7 @@ const POSTO: Record<Vista, { occhi: [number, number][]; naso: number; bocca: num
  * Un occhio come nelle tavole: la mandorla bianca, l'iride grande con pupilla e riflesso, la palpebra di sopra spessa
  * con la piega, sotto una riga sottile e un'ombra leggera a retino. `chiusa` 0..1 (il battito), `stretto` la larghezza.
  */
-function Occhio({ x, stretto, l, chiusa, iride, verso }: { x: number; stretto: number; l: Lineamenti; chiusa: number; iride: string; verso: number }) {
+function Occhio({ x, stretto, l, chiusa, iride, verso, ciglia, lato }: { x: number; stretto: number; l: Lineamenti; chiusa: number; iride: string; verso: number; ciglia?: boolean; lato: number }) {
   const retino = useRetino();
   const w = 21 * stretto;
   const h = 11 * Math.min(1.35, l.occhio.apertura) * (1 - chiusa);
@@ -52,6 +52,13 @@ function Occhio({ x, stretto, l, chiusa, iride, verso }: { x: number; stretto: n
       <path d={mandorla} {...riga(TRATTO * 0.5)} />
       <path d={liscia(piega(0))} {...riga(TRATTO * 0.95)} />
       <path d={liscia(piega(-8).slice(1, 3))} {...riga(TRATTO * 0.32)} />
+      {/* le ciglia: tre colpi di pennino all'angolo esterno, che seguono la palpebra */}
+      {ciglia && (
+        <path
+          d={[0, 1].map((i) => { const ax = x + lato * w * (0.72 + i * 0.26); const ay = -h * (0.7 - i * 0.55) - 1; return `M ${ax} ${ay} q ${lato * 4} -2 ${lato * 7} -8`; }).join(" ")}
+          {...riga(TRATTO * 0.4)}
+        />
+      )}
     </g>
   );
 }
@@ -62,11 +69,25 @@ function Sopracciglio({ x, stretto, l, peli, lato }: { x: number; stretto: numbe
   const su = -l.sopracciglio.alto * 8;
   const inc = -l.sopracciglio.inclinazione * 10;
   const w = 23 * stretto;
-  return <path d={liscia([[x - lato * w, -27 + su + inc], [x + lato * w * 0.1, -34 + su + inc * 0.4], [x + lato * w * 1.05, -28 + su]])} {...riga(TRATTO * 0.85)} stroke={peli} />;
+  // una pennellata piena: grossa dalla parte del naso, sottile in punta, col bordo di sotto appena curvo
+  const a: P = [x - lato * w, -27 + su + inc];
+  const m: P = [x + lato * w * 0.1, -34 + su + inc * 0.4];
+  const b: P = [x + lato * w * 1.05, -28 + su];
+  const d = `M ${a[0]} ${a[1] - 3.5} Q ${m[0]} ${m[1] - 4.5} ${b[0]} ${b[1] - 0.8} Q ${b[0] + lato * 2} ${b[1] + 0.6} ${b[0]} ${b[1] + 1} Q ${m[0]} ${m[1] + 3.5} ${a[0]} ${a[1] + 3.5} Q ${a[0] - lato * 2.5} ${a[1]} ${a[0]} ${a[1] - 3.5} Z`;
+  return <path d={d} fill={peli} stroke={peli} strokeWidth={1.2} strokeLinejoin="round" />;
 }
 
 /** Il naso: una riga che scende dagli occhi e chiude a uncino sotto la punta; girato sporge verso dove guarda. */
 function Naso({ vista, x }: { vista: Vista; x: number }) {
+  const retino = useRetino();
+  // l'ombra sotto la punta e sul lato lontano dalla luce: un po' di volume senza un'altra riga
+  const ombra =
+    vista === "fronte" ? `M ${x + 4} 22 Q ${x + 14} 40 ${x + 12} 52 Q ${x + 2} 54 ${x - 2} 50 Q ${x + 6} 40 ${x + 4} 22 Z` : vista === "tre4" ? `M ${x - 2} 24 Q ${x - 10} 40 ${x - 8} 52 Q ${x} 56 ${x + 4} 52 Q ${x - 2} 40 ${x - 2} 24 Z` : "";
+  if (vista !== "profilo") return <g><path d={ombra} fill={retino(true)} opacity={0.7} /><NasoRiga vista={vista} x={x} /></g>;
+  return <NasoRiga vista={vista} x={x} />;
+}
+
+function NasoRiga({ vista, x }: { vista: Vista; x: number }) {
   if (vista === "profilo") return <path d="M 80 40 Q 88 42 86 48" {...riga(TRATTO * 0.5)} />;
   if (vista === "tre4") {
     return <path d={`M ${x} 16 Q ${x + 6} 32 ${x + 16} 44 Q ${x + 22} 54 ${x + 9} 55 Q ${x - 1} 56 ${x - 6} 50`} {...riga(TRATTO * 0.8)} />;
@@ -129,7 +150,15 @@ function Rughe({ vista }: { vista: Vista }) {
 }
 
 /** I tratti del viso nella vista data, sopra la forma della testa: occhi, sopracciglia, naso, bocca. */
-export const Viso: React.FC<{ vista: Vista; l: Lineamenti; chiusa: number; apri: number; colori: ColoriViso; occhiali?: boolean; rughe?: boolean }> = ({
+/** Le guance: due ovali rosati appena sotto gli occhi, verso l'esterno, del colore delle labbra molto schiarito. */
+function Guance({ vista, labbra }: { vista: Vista; labbra: string }) {
+  const p = POSTO[vista];
+  const tinta = schiarisci(labbra, 0.45);
+  const punti = vista === "profilo" ? [[34, 40, 0.8]] : p.occhi.map(([x, k], i): [number, number, number] => [x + (vista === "fronte" ? (x < 0 ? -8 : 8) : i ? 14 : -12), 40, k]);
+  return <g opacity={0.38}>{punti.map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={17 * k} ry={9} fill={tinta} />)}</g>;
+}
+
+export const Viso: React.FC<{ vista: Vista; l: Lineamenti; chiusa: number; apri: number; colori: ColoriViso; occhiali?: boolean; rughe?: boolean; ciglia?: boolean }> = ({
   vista,
   l,
   chiusa,
@@ -137,15 +166,17 @@ export const Viso: React.FC<{ vista: Vista; l: Lineamenti; chiusa: number; apri:
   colori,
   occhiali,
   rughe,
+  ciglia,
 }) => {
   const p = POSTO[vista];
   const verso = vista === "fronte" ? 0 : 1;
   return (
     <g>
+      <Guance vista={vista} labbra={colori.labbra} />
       {p.occhi.map(([x, stretto], i) => (
         <g key={i}>
           <Sopracciglio x={x} stretto={stretto} l={l} peli={colori.peli} lato={vista === "fronte" ? (x < 0 ? -1 : 1) : 1} />
-          <Occhio x={x} stretto={stretto} l={l} chiusa={chiusa} iride={colori.iride} verso={verso} />
+          <Occhio x={x} stretto={stretto} l={l} chiusa={chiusa} iride={colori.iride} verso={verso} ciglia={ciglia} lato={vista === "fronte" ? (x < 0 ? -1 : 1) : 1} />
         </g>
       ))}
       <Naso vista={vista} x={p.naso} />

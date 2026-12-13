@@ -47,16 +47,17 @@ const POSE: Record<
     china: -2,
   },
   // le due pose di chi spiega in un'inquadratura stretta: la mano aperta resta vicino al busto, dentro il quadro, invece di
-  // allungarsi verso chi ascolta e uscire dal bordo (una mano staccata, di un braccio che non si vede)
+  // allungarsi verso chi ascolta e uscire dal bordo (una mano staccata, di un braccio che non si vede); il polso la gira col
+  // palmo in su, all'altezza della vita o del petto, come chi porge un argomento (non la mano alzata di chi saluta)
   accenna: {
     sinistro: GIU,
-    destro: { spalla: 4, gomito: 148, mano: "aperta", scorcio: 0.86 },
+    destro: { spalla: 6, gomito: 144, mano: "aperta", scorcio: 0.86, polso: 34 },
     profilo: { spalla: 8, gomito: -84, mano: "aperta" },
     china: -2,
   },
   mostra: {
     sinistro: GIU,
-    destro: { spalla: 10, gomito: 130, mano: "aperta", scorcio: 0.86 },
+    destro: { spalla: 2, gomito: 128, mano: "aperta", scorcio: 0.86, polso: 20 },
     profilo: { spalla: 8, gomito: -84, mano: "aperta" },
     china: 0,
   },
@@ -83,6 +84,7 @@ const mescolaBraccio = (a: Braccio, b: Braccio, t: number): Braccio => {
     gomito: tra(a.gomito, b.gomito, Math.pow(t, 0.6)),
     mano: t < cambio ? a.mano : b.mano,
     scorcio: tra(a.scorcio ?? 1, b.scorcio ?? 1, t),
+    polso: tra(a.polso ?? 0, b.polso ?? 0, t),
   };
 };
 
@@ -119,6 +121,8 @@ export const Pupazzo: React.FC<{
   barba?: boolean;
   occhiali?: boolean;
   rughe?: boolean;
+  /** le ciglia all'angolo dell'occhio (i personaggi femminili) */
+  ciglia?: boolean;
   cammina?: [number, number][];
   seduto?: boolean;
   /** la voce vera: se c'e', la bocca segue il volume e le vocali delle frasi invece dei tratti `parla` */
@@ -141,6 +145,7 @@ export const Pupazzo: React.FC<{
   barba,
   occhiali,
   rughe,
+  ciglia,
   cammina,
   seduto,
   voce,
@@ -199,6 +204,7 @@ export const Pupazzo: React.FC<{
         barba={barba}
         occhiali={occhiali}
         rughe={rughe}
+        ciglia={ciglia}
         ondeggia={ondeggia}
       />
       </ConScala>

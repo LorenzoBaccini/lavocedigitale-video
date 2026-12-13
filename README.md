@@ -201,8 +201,21 @@ del cast è la composizione `tavola-cast`.
   inquadrata sotto il cartello (misurato davvero, `useFondo.ts`), e il controllo d'impaginazione li misura. Il corpo di
   ogni testo è calcolato perché la parola più lunga stia nella riga (`corpoTesto.ts`): mai a capo dentro una parola.
   `fixtures/fumetto-parole-lunghe.storyboard.json` ha parole lunghe per provarlo (`--stile=fumetto`).
-- **Pose**: stretti su chi spiega la mano resta vicino al busto (`accenna`, `mostra`); stretti su chi ascolta lui sta
-  fuori campo con le braccia giù, così non compaiono mani staccate al bordo. Il braccio teso (`spiega`) c'è solo nel largo.
+- **Pose**: stretti su chi spiega la mano resta vicino al busto (`accenna`, `mostra`), all'altezza del petto e girata
+  col palmo in su dal `polso` del braccio, come chi porge un argomento: non più la mano alzata accanto alla testa, che
+  sembrava un saluto. Stretti su chi ascolta lui sta fuori campo con le braccia giù, così non compaiono mani staccate al
+  bordo. Il braccio teso (`spiega`) c'è solo nel largo.
+- **Mani** (`Mani.tsx`): il polso è stretto quanto la fine dell'avambraccio e la mano si disegna in due strati, il
+  contorno insieme a quello del braccio e il riempimento dopo: braccio e mano sono una sagoma sola, senza la riga al
+  polso che faceva sembrare il personaggio un manichino. Giù le dita sono accostate con le righe fra l'una e l'altra e il
+  pollice accennato; aperte hanno lunghezze diverse. Col telefono chi guarda vede il retro (custodia con bordo e
+  fotocamera) e la mano lo stringe: il palmo copre la parte bassa del dorso e le dita lo attraversano fino al bordo.
+- **Volti e capelli**: riflesso chiaro sui capelli (`Riflesso.tsx`, a falci, a tocchi sui ricci, più acceso sui capelli
+  scuri), più ciocche sul caschetto e più riccioli sui ricci; guance rosate, sopracciglia a pennellata piena, ombra a
+  retino sul naso, l'ombra della fronte che segue l'attaccatura invece di una fascia dritta, le ciglia per Bea e Anna
+  (`ciglia` nel cast).
+- **Tavole di controllo**: `tavola-cast` (tutto il cast nelle tre viste) e `tavola-pose` (chi spiega in tutte le pose,
+  chi ascolta col telefono, i volti e le mani da vicino): `npx remotion still src/index.ts tavola-pose out.png`.
 
 Gli stili di prima: `scrivania`, `studio`, `notte`, `schermo`, `cronaca`.
 

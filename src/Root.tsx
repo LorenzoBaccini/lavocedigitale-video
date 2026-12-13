@@ -7,6 +7,7 @@ import { costruisciLinea } from "./linea";
 import type { PropsNotizia } from "./Notizia";
 import { Notizia } from "./Notizia";
 import { TavolaCast } from "./illustrato/fumetto2d/TavolaCast";
+import { TavolaPose } from "./illustrato/fumetto2d/TavolaPose";
 import { FPS } from "./theme";
 
 const props = { storyboard, timing, audioBase: "audio/fixture" };
@@ -25,5 +26,6 @@ export const RemotionRoot: React.FC = () => (
     height={ALTEZZA}
   />
   <Composition id="tavola-cast" component={TavolaCast} durationInFrames={1} fps={FPS} width={2400} height={2000} />
+  <Composition id="tavola-pose" component={TavolaPose} durationInFrames={1} fps={FPS} width={2400} height={3960} />
   </>
 );

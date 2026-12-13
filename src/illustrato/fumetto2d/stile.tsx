@@ -8,6 +8,13 @@ export const TRATTO = 6.5;
 /** Le proprieta' di ogni forma contornata: tratto nero tondo agli angoli. */
 export const contorno = (fill: string, spessore = TRATTO) => ({ fill, stroke: INCHIOSTRO, strokeWidth: spessore, strokeLinejoin: "round" as const, strokeLinecap: "round" as const });
 
+/** Il colore `hex` mescolato col bianco per `t` (0..1): i riflessi dei capelli, sempre dello stesso tono. */
+export function schiarisci(hex: string, t: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * t));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** Le righe interne (pieghe, dita, ciglia): solo tratto. */
 export const riga = (spessore = TRATTO * 0.6) => ({ fill: "none", stroke: INCHIOSTRO, strokeWidth: spessore, strokeLinejoin: "round" as const, strokeLinecap: "round" as const });
 

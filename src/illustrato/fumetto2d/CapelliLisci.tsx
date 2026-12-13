@@ -1,4 +1,5 @@
 import { Pezzo } from "./Pezzo";
+import { falce, Riflesso } from "./Riflesso";
 import { riga, TRATTO } from "./stile";
 import type { Vista } from "./Viso";
 
@@ -22,6 +23,7 @@ export const CapelliLisci: React.FC<{ vista: Vista; colore: string; stempiato?: 
     <g transform={vista === "tre4" ? "translate(-2 0) scale(0.96 1)" : undefined}>
       <Pezzo d={k === "profilo" ? profilo(stempiato) : fronte(stempiato)} fill={colore} ombra="M -140 -50 L 140 -50 L 140 20 L -140 20 Z M 56 -200 L 140 -200 L 140 20 L 56 20 Z" fitta />
       <path d={RIGHE[k]} {...riga(TRATTO * 0.45)} />
+      <Riflesso d={k === "profilo" ? `${falce(-10, -80, 64, 70, 70, 150, 13)} ${falce(-10, -80, 50, 56, 160, 190, 7)}` : `${falce(0, -78, 72, 76, 100, 160, 14)} ${falce(0, -78, 72, 76, 66, 88, 8)}`} colore={colore} />
     </g>
   );
 };

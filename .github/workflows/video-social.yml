@@ -21,6 +21,14 @@ on:
         description: "Prova: niente S3 in scrittura né social, solo il resoconto su Telegram"
         type: boolean
         default: true
+      rifai:
+        description: "Rifai un video già pubblicato: niente salto per «già pubblicato», mp4 su una chiave nuova, lo storico tiene solo il nuovo"
+        type: boolean
+        default: false
+      copione:
+        description: "Copione scritto a mano (storyboard JSON, come storyboard.json dell'artifact): sostituisce Claude, stessi controlli"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -44,6 +52,7 @@ jobs:
       # Si pubblica solo con prova spenta (il sito la manda spenta). Attenzione: `cond && '' || x`
       # darebbe sempre x, '' e' falso.
       PROVA: ${{ inputs.prova && '--prova' || '' }}
+      RIFAI: ${{ inputs.rifai && '--rifai' || '' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -85,9 +94,17 @@ jobs:
       - name: Scrivi l'articolo
         env:
           ARTICOLO: ${{ inputs.articolo }}
+          COPIONE: ${{ inputs.copione }}
         run: |
           printf '%s' "$ARTICOLO" > "$RUNNER_TEMP/articolo.json"
           SLUG="$(jq -r '.slug // empty' "$RUNNER_TEMP/articolo.json" 2>/dev/null || true)"
+          # il copione scritto a mano, se c'e': stesso trattamento, dato esterno in un file
+          COPIONE_ARG=""
+          if [ -n "$COPIONE" ]; then
+            printf '%s' "$COPIONE" > "$RUNNER_TEMP/copione.json"
+            COPIONE_ARG="--copione=$RUNNER_TEMP/copione.json"
+          fi
+          echo "COPIONE_ARG=$COPIONE_ARG" >> "$GITHUB_ENV"
           if [[ "$SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
             echo "SLUG=$SLUG" >> "$GITHUB_ENV"
           else
@@ -118,7 +135,7 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           RENDER_GL: swangle
           RESOCONTO_INVIATO: ${{ runner.temp }}/resoconto-inviato
-        run: node --experimental-strip-types pipeline/main.ts "$RUNNER_TEMP/articolo.json" $PROVA
+        run: node --experimental-strip-types pipeline/main.ts "$RUNNER_TEMP/articolo.json" $PROVA $RIFAI $COPIONE_ARG
 
       # Quello che costa rifare (storyboard di Claude, voce di ElevenLabs) resta 3 giorni come artifact:
       # un problema di grafica si riprova in locale con --riusa senza ripagare (README). In un repo

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { ambienteClaude, argomentiClaude, messaggioErrore, MODELLO_CLAUDE, scriviStoryboard, sezioneDurata, sezioneGancio, StoryboardScartato } from "./storyboard.ts";
+import { ambienteClaude, argomentiClaude, durataDelCopione, messaggioErrore, MODELLO_CLAUDE, scriviStoryboard, sezioneDurata, sezioneGancio, StoryboardScartato, usaCopione } from "./storyboard.ts";
 import type { ArticoloVideo } from "./articolo.ts";
 
 /** veloce: 8 frasi e 69 parole, una lunga */
@@ -241,4 +241,24 @@ test("un'emozione senza il suo fatto nell'articolo torna a Claude, poi lo storyb
   assert.equal(prompt.length, 2);
   assert.ok(prompt[1].includes("- emozione.fatto: non è nell'articolo alla lettera"));
   assert.deepEqual(sb.emozione, { tipo: "ansia", fatto: "Dal 14 ottobre 2025 non arrivano più aggiornamenti di sicurezza" });
+});
+
+test("copione scritto a mano: passa con gli stessi controlli, lo slug e' quello dell'articolo", () => {
+  const sb = usaCopione(FIXTURE.replace(/"slug": "[^"]+"/, '"slug": "altro"'), articolo, LUNGA_MISURA);
+  assert.equal(sb.slug, articolo.slug);
+  assert.equal(sb.frasi.length, 8);
+});
+
+test("copione scritto a mano non valido: scartato con gli errori, nessun ritentativo", () => {
+  const sbio = FIXTURE.replace("duemilaventicinque", "duemilaventisei").replace("Dal 14 ottobre 2025", "Dal 14 ottobre 2026").replace("2025-10-14", "2026-10-14");
+  assert.throws(() => usaCopione(sbio, articolo, LUNGA_MISURA), (e: unknown) => e instanceof StoryboardScartato && /copione scritto a mano non valido: .*2026/.test(e.motivo));
+});
+
+test("la durata di un copione e' quella in cui stanno frasi e parole", () => {
+  assert.equal(durataDelCopione(FIXTURE), "lunga");
+  const frasi = (n: number, parole: number) => JSON.stringify({ frasi: Array.from({ length: n }, (_, i) => ({ testo: Array(i === 0 ? parole - (n - 1) : 1).fill("x").join(" ") })) });
+  assert.equal(durataDelCopione(frasi(5, 45)), "media");
+  assert.equal(durataDelCopione(frasi(4, 30)), "corta");
+  assert.equal(durataDelCopione(frasi(9, 60)), undefined);
+  assert.equal(durataDelCopione("non è json"), undefined);
 });

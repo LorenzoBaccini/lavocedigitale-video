@@ -671,6 +671,24 @@ node --experimental-strip-types pipeline/render.ts out/<slug>/props.json out/<sl
 
 `--riusa` rifà clip e timing da `voce-originale.mp3` e `allineamento.json` senza chiamare ElevenLabs (le cartelle di prima del format veloce hanno solo `voce.mp3`: lì non funziona).
 
+## Rifare un video già pubblicato, con un copione scritto a mano
+
+Quando un copione esce male, il video si rifà dal workflow con due input:
+
+- `rifai: true`: niente salto per «già pubblicato»; l'mp4 va su `video/<slug>-r<data in base 36>.mp4`, perché la chiave
+  vecchia è in cache per un anno (`immutable`); nello storico la versione nuova sostituisce la vecchia, che non conta
+  fra i recenti (varietà e somiglianza non la confrontano con se stessa).
+- `copione`: il copione in JSON, nella forma di `storyboard.json` dell'artifact. Sostituisce Claude e il lettore: passa
+  gli stessi controlli (schema, emozione, varietà, cifre), senza ritentativi; la durata è quella in cui stanno le sue
+  frasi e parole (`durataDelCopione`), e vince su quella della variante.
+
+```
+gh workflow run video-social.yml -f articolo="$(cat articolo.json)" -f copione="$(cat copione.json)" -f rifai=true -f prova=true
+```
+
+Prima con `prova=true` (il video arriva nell'artifact, niente social), poi con `prova=false`. Il reel e il post X
+vecchi restano: si tolgono a mano. In locale: `pipeline/main.ts <articolo.json> --rifai --copione=<file>`.
+
 ## Dove sta cosa
 
 - `agent-video.md`: le istruzioni del copione (il prompt dello storyboard).

@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Variante } from "../src/editoriale/variante.ts";
+import type { NomeDurata, Variante } from "../src/editoriale/variante.ts";
 import { ATTIVI, scegliVariante, VARIANTE_BASE } from "../src/editoriale/variante.ts";
 import { adattaAllaStoria } from "../src/illustrato/fumetto2d/contesto.ts";
 import { costruisciLinea } from "../src/linea.ts";
@@ -24,7 +24,7 @@ import type { Storico } from "./storico.ts";
 import { argomentiElenco, chiavePresente } from "./s3.ts";
 import { aggiungi, analizzaStorico, CHIAVE_STORICO, riassunto, sequenzeRecenti, STORICO_VUOTO } from "./storico.ts";
 import type { Misura } from "./storyboard.ts";
-import { StoryboardScartato } from "./storyboard.ts";
+import { durataDelCopione, StoryboardScartato } from "./storyboard.ts";
 
 const URL_VIDEO = "https://lavocedigitale.it/images/video";
 
@@ -48,7 +48,8 @@ export interface Dipendenze {
   impronta: (props: PropsNotizia) => Promise<Impronta>;
   render: (props: PropsNotizia, uscita: string) => Promise<void>;
   /** Restituisce l'URL pubblico del video caricato. */
-  caricaVideo: (file: string, slug: string) => Promise<string>;
+  /** `nome`: lo slug, o `nomeRifatto` per un video rifatto */
+  caricaVideo: (file: string, nome: string) => Promise<string>;
   postReelToFacebook: (videoUrl: string, description: string, commento?: string) => Promise<FacebookResult>;
   postVideoToX: (text: string, videoUrl: string, commento?: string) => Promise<BufferResult>;
   sendMessageToOwner: (text: string) => Promise<TelegramResult>;
@@ -141,7 +142,21 @@ function riassumiProblemi(problemi: string[]): string {
   return unici.slice(0, PROBLEMI_MOSTRATI).join("; ") + (resto > 0 ? `; e altri ${resto}` : "");
 }
 
-async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, esito: Esito): Promise<void> {
+/**
+ * `rifai`: il video c'e' gia' e si rifa' (un copione sbagliato): niente salto per «gia' pubblicato», l'mp4 va su una
+ * chiave nuova (quella vecchia e' in cache per un anno) e lo storico tiene solo la versione nuova.
+ * `copione`: il copione e' scritto a mano (lo passa `dipendenzeVere`); qui serve la sua durata, che vince sulla variante.
+ */
+export interface Opzioni {
+  prova: boolean;
+  rifai?: boolean;
+  copione?: { durata: NomeDurata };
+}
+
+/** La chiave dell'mp4 rifatto: diversa a ogni rifacimento, perche' quella vecchia resta in cache. */
+export const nomeRifatto = (slug: string, adesso = Date.now()): string => `${slug}-r${adesso.toString(36)}`;
+
+async function produci(slug: string, opz: Opzioni, dip: Dipendenze, esito: Esito): Promise<void> {
   const inizio = Date.now();
   if (!slugValido(slug)) {
     Object.assign(esito, { stato: "errore", motivo: "slug non valido" });
@@ -164,12 +179,17 @@ async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, e
     esito.righe.push(`✗ Storico: ${messaggio(e)} (in prova si va avanti senza)`);
     storico = STORICO_VUOTO;
   }
+  if (opz.rifai) {
+    // la versione da sostituire non conta fra i recenti: non si confronta con se stessa
+    storico = { ...storico, recenti: storico.recenti.filter((v) => v.slug !== slug) };
+    esito.righe.push("Rifatto: sostituisce il video già pubblicato");
+  }
   // In prova non si carica niente: un video già pubblicato non impedisce di riguardarlo.
-  if (!opz.prova && storico.pubblicati.includes(slug)) {
+  if (!opz.prova && !opz.rifai && storico.pubblicati.includes(slug)) {
     Object.assign(esito, { stato: "saltato", motivo: "il video è già stato pubblicato (storico)" });
     return;
   }
-  if (!opz.prova && (await dip.esisteVideo(slug))) {
+  if (!opz.prova && !opz.rifai && (await dip.esisteVideo(slug))) {
     Object.assign(esito, { stato: "saltato", motivo: "il video esiste già" });
     return;
   }
@@ -184,6 +204,10 @@ async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, e
 
   // Dipende solo dallo slug e dallo storico: prima dello storyboard, che ne riceve la durata.
   let variante = scegliVariante(slug, storico.recenti.map((v) => v.variante));
+  if (opz.copione) {
+    variante = { ...variante, durata: opz.copione.durata };
+    esito.righe.push("Copione: scritto a mano, senza rilettura");
+  }
   esito.variante = variante;
 
   let storyboard: Storyboard;
@@ -267,7 +291,7 @@ async function produci(slug: string, opz: { prova: boolean }, dip: Dipendenze, e
     return;
   }
 
-  const url = await dip.caricaVideo(p.video, slug);
+  const url = await dip.caricaVideo(p.video, opz.rifai ? nomeRifatto(slug) : slug);
   esito.file = url;
   const { testo, commento } = buildVideoPost(articolo, storyboard);
   const aMano = `Il post va fatto a mano con l'URL dell'mp4: ${url}\nTesto: ${testo}\nPrimo commento: ${commento}`;
@@ -327,7 +351,7 @@ async function avvisa(slug: string, dip: Dipendenze, esito: Esito): Promise<void
   }
 }
 
-export async function eseguiPipeline(slug: string, opz: { prova: boolean }, dip: Dipendenze): Promise<Esito> {
+export async function eseguiPipeline(slug: string, opz: Opzioni, dip: Dipendenze): Promise<Esito> {
   const esito: Esito = { stato: "errore", righe: [], tempi: {} };
   try {
     await produci(slug, opz, dip, esito);
@@ -381,8 +405,8 @@ async function esisteChiave(chiave: string): Promise<boolean> {
   return chiavePresente(r.out, chiave);
 }
 
-async function dipendenzeVere(articolo: ArticoloVideo): Promise<Dipendenze> {
-  const { scriviStoryboard, chiediAClaude } = await import("./storyboard.ts");
+async function dipendenzeVere(articolo: ArticoloVideo, copione?: string): Promise<Dipendenze> {
+  const { scriviStoryboard, chiediAClaude, usaCopione } = await import("./storyboard.ts");
   const { rendiChiaro } = await import("./chiarezza.ts");
   const { renderVideo } = await import("./render.ts");
   const { controllaImpaginazione, renderFotogrammi } = await import("./controlla-impaginazione.ts");
@@ -412,6 +436,8 @@ async function dipendenzeVere(articolo: ArticoloVideo): Promise<Dipendenze> {
     // ogni risposta di Claude resta su disco prima dei controlli: finisce nell'artifact anche se scartata
     // poi il lettore che non sa niente di tecnologia lo rilegge, e le frasi in cui si perde si riscrivono (chiarezza.ts)
     scriviStoryboard: async (a, recenti, misura) => {
+      // un copione scritto a mano non passa da Claude: stessi controlli, nessuna rilettura
+      if (copione !== undefined) return usaCopione(copione, a, misura, recenti);
       const conserva = (risposta: string, n: number | string) => writeFileSync(join(percorsi(a.slug).cartellaLavoro, `storyboard-claude-${n}.txt`), risposta);
       const sb = await scriviStoryboard(a, chiediAClaude, misura, recenti, conserva);
       return rendiChiaro(a, sb, chiediAClaude, misura, recenti, conserva);
@@ -436,14 +462,14 @@ async function dipendenzeVere(articolo: ArticoloVideo): Promise<Dipendenze> {
       writeFileSync(file, JSON.stringify(props));
       await renderVideo(file, uscita);
     },
-    caricaVideo: async (file, slug) => {
+    caricaVideo: async (file, nome) => {
       const r = await esegui("aws", [
-        "s3", "cp", file, `s3://${bucket()}/video/${slug}.mp4`,
+        "s3", "cp", file, `s3://${bucket()}/video/${nome}.mp4`,
         "--content-type", "video/mp4",
         "--cache-control", "public, max-age=31536000, immutable",
       ]);
       if (r.codice !== 0) throw new Error(`aws s3 cp è uscito con codice ${r.codice}`);
-      return urlPubblico(slug);
+      return urlPubblico(nome);
     },
     postReelToFacebook,
     postVideoToX,
@@ -451,13 +477,17 @@ async function dipendenzeVere(articolo: ArticoloVideo): Promise<Dipendenze> {
   };
 }
 
-// Uso: node --experimental-strip-types pipeline/main.ts <articolo.json> [--prova]
+// Uso: node --experimental-strip-types pipeline/main.ts <articolo.json> [--prova] [--rifai] [--copione=<storyboard.json>]
 if (èPrincipale(import.meta.url)) {
   const argomenti = process.argv.slice(2);
   const file = argomenti.find((a) => !a.startsWith("--"));
   let slug: string | undefined;
   try {
-    if (!file) throw new Error("uso: main.ts <articolo.json> [--prova]");
+    if (!file) throw new Error("uso: main.ts <articolo.json> [--prova] [--rifai] [--copione=<storyboard.json>]");
+    const fileCopione = argomenti.find((a) => a.startsWith("--copione="))?.slice("--copione=".length);
+    const copione = fileCopione ? readFileSync(resolve(fileCopione), "utf8") : undefined;
+    const durata = copione === undefined ? undefined : durataDelCopione(copione);
+    if (copione !== undefined && !durata) throw new Error("il copione scritto a mano non sta in nessuna durata: troppe o troppo poche frasi o parole");
     const { leggiArticolo } = await import("./articolo.ts");
     const articolo = leggiArticolo(resolve(file));
     slug = articolo.slug;
@@ -466,7 +496,8 @@ if (èPrincipale(import.meta.url)) {
     // nell'artifact del workflow: un nuovo lancio a mano riparte da qui
     writeFileSync(join(percorsi(slug).cartellaLavoro, "articolo.json"), JSON.stringify(articolo));
 
-    const esito = await eseguiPipeline(slug, { prova: argomenti.includes("--prova") }, await dipendenzeVere(articolo));
+    const opzioni: Opzioni = { prova: argomenti.includes("--prova"), rifai: argomenti.includes("--rifai"), ...(durata ? { copione: { durata } } : {}) };
+    const esito = await eseguiPipeline(slug, opzioni, await dipendenzeVere(articolo, copione));
     console.log(resoconto(slug, esito));
     // il resoconto e' gia' partito: un salto per un errore esterno non deve restare verde nel workflow
     process.exitCode = codiceUscita(esito);

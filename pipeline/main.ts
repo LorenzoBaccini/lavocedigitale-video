@@ -383,6 +383,7 @@ async function esisteChiave(chiave: string): Promise<boolean> {
 
 async function dipendenzeVere(articolo: ArticoloVideo): Promise<Dipendenze> {
   const { scriviStoryboard, chiediAClaude } = await import("./storyboard.ts");
+  const { rendiChiaro } = await import("./chiarezza.ts");
   const { renderVideo } = await import("./render.ts");
   const { controllaImpaginazione, renderFotogrammi } = await import("./controlla-impaginazione.ts");
   const { improntaFotogramma } = await import("./somiglianza.ts");
@@ -409,8 +410,12 @@ async function dipendenzeVere(articolo: ArticoloVideo): Promise<Dipendenze> {
     },
     verificaChiave: () => void chiaveElevenLabs(),
     // ogni risposta di Claude resta su disco prima dei controlli: finisce nell'artifact anche se scartata
-    scriviStoryboard: (a, recenti, misura) =>
-      scriviStoryboard(a, chiediAClaude, misura, recenti, (risposta, n) => writeFileSync(join(percorsi(a.slug).cartellaLavoro, `storyboard-claude-${n}.txt`), risposta)),
+    // poi il lettore che non sa niente di tecnologia lo rilegge, e le frasi in cui si perde si riscrivono (chiarezza.ts)
+    scriviStoryboard: async (a, recenti, misura) => {
+      const conserva = (risposta: string, n: number | string) => writeFileSync(join(percorsi(a.slug).cartellaLavoro, `storyboard-claude-${n}.txt`), risposta);
+      const sb = await scriviStoryboard(a, chiediAClaude, misura, recenti, conserva);
+      return rendiChiaro(a, sb, chiediAClaude, misura, recenti, conserva);
+    },
     voce: (storyboard, cartella) => {
       writeFileSync(join(percorsi(storyboard.slug).cartellaLavoro, "storyboard.json"), JSON.stringify(storyboard, null, 2));
       return voceElevenLabs(storyboard, cartella);

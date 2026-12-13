@@ -80,7 +80,8 @@ export const ATTIVI: Valori = {
   // la fascia integrata scrive la domanda piccola in basso: il finale la vuole in grande
   chiusura: ["cartolina"],
   gancioTesto: GANCI_TESTO,
-  durata: ["corta", "media", "lunga"],
+  // dal 13 dicembre niente corta: in 4 frasi la notizia non si capiva, e la chiarezza viene prima della brevita'
+  durata: ["media", "lunga"],
   ambiente: AMBIENTI,
   spiega: SPIEGANO,
   ascolta: ASCOLTANO,

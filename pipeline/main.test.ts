@@ -403,7 +403,7 @@ test("le sequenze dei recenti vanno allo storyboard, la variante evita le ultime
   assert.equal(esito.variante?.apertura, "alta");
   assert.ok(!["sera", "calda"].includes(esito.variante?.luce ?? ""));
   assert.deepEqual((f.chiamate.render[0][0] as PropsNotizia).variante, esito.variante);
-  assert.match(String(f.chiamate.sendMessageToOwner[0][0]), new RegExp(`Variante: stile fumetto · gancio ${esito.variante?.gancio} · chiusura (cartolina|integrata) · gancio testo \\w+ · durata media · musica notturno`));
+  assert.match(String(f.chiamate.sendMessageToOwner[0][0]), new RegExp(`Variante: stile fumetto · gancio ${esito.variante?.gancio} · chiusura (cartolina|integrata) · gancio testo \\w+ · durata ${esito.variante?.durata} · musica notturno`));
 });
 
 test("lo storyboard di Claude arriva alla voce e al render cosi' com'e', domanda finale compresa", async () => {
@@ -423,7 +423,7 @@ test("la variante si sceglie prima dello storyboard: c'e' nel resoconto anche se
   const esito = await eseguiPipeline(SLUG, { prova: true }, f.dip);
   assert.equal(esito.stato, "saltato");
   assert.equal(esito.variante?.stile, "fumetto");
-  assert.equal(esito.variante?.durata, "media");
+  assert.ok(["media", "lunga"].includes(esito.variante?.durata ?? ""));
   assert.match(String(f.chiamate.sendMessageToOwner[0][0]), /Variante: stile fumetto/);
 });
 

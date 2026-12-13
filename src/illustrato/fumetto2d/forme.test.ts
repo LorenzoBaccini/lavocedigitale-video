@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { capsula, liscia, mossa, onda, traccia } from "./forme.ts";
+import { arto, capsula, liscia, mossa, onda, traccia } from "./forme.ts";
 
 test("la capsula e' un path chiuso che arriva alla lunghezza data", () => {
   const d = capsula(300, 60, 40);
@@ -31,4 +31,11 @@ test("la linea mossa parte dall'attaccatura, arriva in fondo e ondeggia di lato"
 
 test("la traccia unisce i punti e si chiude a richiesta", () => {
   assert.equal(traccia([[0, 0], [1, 2]], true), "M 0 0 L 1 2 Z");
+});
+
+test("arto: chiuso, largo quanto chiesto in cima e in fondo, gonfio in mezzo", () => {
+  const d = arto(200, 40, 50, 0.3, 26);
+  assert.match(d, /^M -20 0 /);
+  assert.match(d, /Z$/);
+  assert.ok(d.includes("-13 200") && d.includes("13 200"));
 });

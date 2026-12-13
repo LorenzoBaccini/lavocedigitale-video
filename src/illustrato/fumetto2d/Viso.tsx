@@ -1,7 +1,8 @@
 import type { Lineamenti } from "../modelli/testa/lineamenti";
 import type { P } from "./forme";
 import { liscia } from "./forme";
-import { contorno, INCHIOSTRO, riga, schiarisci, TRATTO, useRetino } from "./stile";
+import { useSagoma } from "./Pezzo";
+import { contorno, INCHIOSTRO, riga, schiarisci, tonoLuce, tonoOmbra, TRATTO, useRetino } from "./stile";
 
 export type Vista = "fronte" | "tre4" | "profilo";
 export type ColoriViso = { pelle: string; iride: string; peli: string; labbra: string };
@@ -20,8 +21,8 @@ const POSTO: Record<Vista, { occhi: [number, number][]; naso: number; bocca: num
  */
 function Occhio({ x, stretto, l, chiusa, iride, verso, ciglia, lato }: { x: number; stretto: number; l: Lineamenti; chiusa: number; iride: string; verso: number; ciglia?: boolean; lato: number }) {
   const retino = useRetino();
-  const w = 21 * stretto;
-  const h = 11 * Math.min(1.35, l.occhio.apertura) * (1 - chiusa);
+  const w = 22.5 * stretto;
+  const h = 12 * Math.min(1.35, l.occhio.apertura) * (1 - chiusa);
   const sotto = 9 * (1 - 0.5 * l.occhio.sotto);
   const piega = (dy: number): P[] => [[x - w - 4, 3 + dy], [x - w * 0.4, -h - 2 + dy], [x + w * 0.45, -h - 3 + dy], [x + w + 5, -1 + dy]];
   if (h < 3) {
@@ -39,18 +40,26 @@ function Occhio({ x, stretto, l, chiusa, iride, verso, ciglia, lato }: { x: numb
   const id = `occhio${Math.round(x)}`;
   return (
     <g>
-      <path d={`M ${x - w * 0.85} ${sotto + 1} Q ${x} ${sotto + 16} ${x + w * 0.85} ${sotto} Q ${x} ${sotto + 6} ${x - w * 0.85} ${sotto + 1} Z`} fill={retino(true)} opacity={0.55} />
+      <path d={`M ${x - w * 0.85} ${sotto + 1} Q ${x} ${sotto + 16} ${x + w * 0.85} ${sotto} Q ${x} ${sotto + 6} ${x - w * 0.85} ${sotto + 1} Z`} fill={retino(true)} fillOpacity={0.55} />
       <clipPath id={id}>
         <path d={mandorla} />
       </clipPath>
       <path d={mandorla} fill="#fbfaf5" />
       <g clipPath={`url(#${id})`}>
-        <ellipse cx={ix} cy={iy} rx={10 * stretto} ry={10.5} fill={iride} stroke={INCHIOSTRO} strokeWidth={2.5} />
-        <ellipse cx={ix} cy={iy} rx={5.5 * stretto} ry={6} fill={INCHIOSTRO} />
+        {/* l'iride: l'anello scuro sul bordo, la meta' di sotto piu' chiara (la luce entra dall'alto e rimbalza), la pupilla, due riflessi */}
+        <ellipse cx={ix} cy={iy} rx={10 * stretto} ry={10.5} fill={tonoOmbra(iride, 0.35) ?? iride} stroke={INCHIOSTRO} strokeWidth={2.2} />
+        <ellipse cx={ix} cy={iy + 1.2} rx={7.6 * stretto} ry={8} fill={iride} />
+        <path d={`M ${ix - 6.5 * stretto} ${iy + 2} Q ${ix} ${iy + 10} ${ix + 6.5 * stretto} ${iy + 2} Q ${ix} ${iy + 6} ${ix - 6.5 * stretto} ${iy + 2} Z`} fill={tonoLuce(iride, 0.45) ?? iride} />
+        <ellipse cx={ix} cy={iy} rx={4.6 * stretto} ry={5.2} fill={INCHIOSTRO} />
         <circle cx={ix + 3 * stretto} cy={iy - 3.5} r={2.6} fill="#ffffff" />
+        <circle cx={ix - 3.5 * stretto} cy={iy + 4} r={1.1} fill="#ffffff" fillOpacity={0.85} />
+        {/* l'ombra della palpebra sul bianco: l'occhio sta dentro l'orbita, non incollato sopra */}
+        <path d={`M ${x - w - 2} ${-h - 4} L ${x + w + 2} ${-h - 4} L ${x + w + 2} ${-h + 4.5} Q ${x} ${-h + 7.5} ${x - w - 2} ${-h + 4.5} Z`} fill="#3b2a55" fillOpacity={0.16} />
       </g>
-      <path d={mandorla} {...riga(TRATTO * 0.5)} />
-      <path d={liscia(piega(0))} {...riga(TRATTO * 0.95)} />
+      <path d={mandorla} {...riga(TRATTO * 0.45)} />
+      {/* la palpebra di sopra: piu' grossa in mezzo, sottile agli angoli, come un colpo di pennino */}
+      <path d={liscia(piega(0))} {...riga(TRATTO * 0.8)} />
+      <path d={liscia(piega(0.6).slice(1, 3))} {...riga(TRATTO * 1.35)} />
       <path d={liscia(piega(-8).slice(1, 3))} {...riga(TRATTO * 0.32)} />
       {/* le ciglia: tre colpi di pennino all'angolo esterno, che seguono la palpebra */}
       {ciglia && (
@@ -83,16 +92,30 @@ function Naso({ vista, x }: { vista: Vista; x: number }) {
   // l'ombra sotto la punta e sul lato lontano dalla luce: un po' di volume senza un'altra riga
   const ombra =
     vista === "fronte" ? `M ${x + 4} 22 Q ${x + 14} 40 ${x + 12} 52 Q ${x + 2} 54 ${x - 2} 50 Q ${x + 6} 40 ${x + 4} 22 Z` : vista === "tre4" ? `M ${x - 2} 24 Q ${x - 10} 40 ${x - 8} 52 Q ${x} 56 ${x + 4} 52 Q ${x - 2} 40 ${x - 2} 24 Z` : "";
-  if (vista !== "profilo") return <g><path d={ombra} fill={retino(true)} opacity={0.7} /><NasoRiga vista={vista} x={x} /></g>;
+  if (vista !== "profilo") return <g><path d={ombra} fill={retino(true)} fillOpacity={0.7} /><NasoRiga vista={vista} x={x} /></g>;
   return <NasoRiga vista={vista} x={x} />;
 }
 
 function NasoRiga({ vista, x }: { vista: Vista; x: number }) {
   if (vista === "profilo") return <path d="M 80 40 Q 88 42 86 48" {...riga(TRATTO * 0.5)} />;
+  // la riga del naso piu' sottile in alto (dove l'osso affiora appena) e piena sulla punta; la narice
   if (vista === "tre4") {
-    return <path d={`M ${x} 16 Q ${x + 6} 32 ${x + 16} 44 Q ${x + 22} 54 ${x + 9} 55 Q ${x - 1} 56 ${x - 6} 50`} {...riga(TRATTO * 0.8)} />;
+    return (
+      <g>
+        <path d={`M ${x} 18 Q ${x + 6} 32 ${x + 16} 44`} {...riga(TRATTO * 0.45)} />
+        <path d={`M ${x + 16} 44 Q ${x + 22} 54 ${x + 9} 55 Q ${x - 1} 56 ${x - 6} 50`} {...riga(TRATTO * 0.85)} />
+        <ellipse cx={x + 2} cy={51.5} rx={3.2} ry={1.8} fill={INCHIOSTRO} fillOpacity={0.75} />
+      </g>
+    );
   }
-  return <path d={`M ${x + 5} 16 Q ${x} 32 ${x - 11} 43 Q ${x - 18} 53 ${x - 5} 54 Q ${x + 5} 55 ${x + 10} 49`} {...riga(TRATTO * 0.8)} />;
+  return (
+    <g>
+      <path d={`M ${x + 5} 18 Q ${x} 32 ${x - 11} 43`} {...riga(TRATTO * 0.45)} />
+      <path d={`M ${x - 11} 43 Q ${x - 18} 53 ${x - 5} 54 Q ${x + 5} 55 ${x + 10} 49`} {...riga(TRATTO * 0.85)} />
+      <ellipse cx={x - 7} cy={50.5} rx={3} ry={1.7} fill={INCHIOSTRO} fillOpacity={0.7} />
+      <ellipse cx={x + 7} cy={50.5} rx={2.6} ry={1.5} fill={INCHIOSTRO} fillOpacity={0.55} />
+    </g>
+  );
 }
 
 /** La bocca: la riga fra le labbra con gli angoli che salgono o scendono, il labbro di sotto; aperta e' piena di buio. */
@@ -117,8 +140,14 @@ function Bocca({ x, larga, l, apri, labbra }: { x: number; larga: number; l: Lin
           {aperta > 0.3 && <path d={liscia([[x - w * 0.55, centro + 4], [x, centro + 7], [x + w * 0.55, centro + 4]])} fill="none" stroke="#fbfaf5" strokeWidth={4 + aperta * 3} strokeLinecap="round" />}
         </>
       )}
-      <path d={liscia(linea)} {...riga(TRATTO * 0.8)} />
-      <path d={liscia([[x - w * 0.4, giu + 7], [x, giu + 10], [x + w * 0.4, giu + 7]])} {...riga(TRATTO * 0.45)} stroke={labbra} />
+      {/* il labbro di sotto: una mezzaluna del colore delle labbra con un punto di luce, sotto l'ombra che fa sul mento */}
+      <path d={`M ${x - w * 0.62} ${giu + 3} Q ${x} ${giu + 14} ${x + w * 0.62} ${giu + 3} Q ${x} ${giu + 6} ${x - w * 0.62} ${giu + 3} Z`} fill={labbra} fillOpacity={0.55} />
+      <path d={`M ${x - w * 0.2} ${giu + 7} Q ${x} ${giu + 9} ${x + w * 0.22} ${giu + 7}`} fill="none" stroke="#ffffff" strokeOpacity={0.45} strokeWidth={2} strokeLinecap="round" />
+      <path d={`M ${x - w * 0.35} ${giu + 18} Q ${x} ${giu + 22} ${x + w * 0.35} ${giu + 18}`} fill="none" stroke="#3b2a55" strokeOpacity={0.22} strokeWidth={3} strokeLinecap="round" />
+      {/* la riga fra le labbra: piena in mezzo, si assottiglia verso gli angoli */}
+      <path d={liscia(linea)} {...riga(TRATTO * 0.55)} />
+      <path d={liscia(linea.slice(1, 3))} {...riga(TRATTO * 0.9)} />
+      <path d={liscia([[x - w * 0.4, giu + 7], [x, giu + 10], [x + w * 0.4, giu + 7]])} {...riga(TRATTO * 0.35)} stroke={labbra} />
     </g>
   );
 }
@@ -170,6 +199,7 @@ export const Viso: React.FC<{ vista: Vista; l: Lineamenti; chiusa: number; apri:
 }) => {
   const p = POSTO[vista];
   const verso = vista === "fronte" ? 0 : 1;
+  if (useSagoma()) return null;
   return (
     <g>
       <Guance vista={vista} labbra={colori.labbra} />

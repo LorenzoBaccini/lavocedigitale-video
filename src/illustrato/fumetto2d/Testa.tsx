@@ -157,7 +157,9 @@ export const Testa: React.FC<{
       <Pezzo
         d={FACCIA[vista]}
         fill={colori.pelle}
-        ombra={`${ombraFronte(vista, pettinatura)} ${barba ? BARBA[vista] : ""}`}
+        ombra={ombraFronte(vista, pettinatura)}
+        volume={vista === "profilo" ? 8 : 17}
+        grana={barba ? BARBA[vista] : undefined}
       />
       <Viso vista={vista} l={l} chiusa={chiusa} apri={apri} colori={colori} occhiali={occhiali} rughe={rughe} ciglia={ciglia} />
     </>

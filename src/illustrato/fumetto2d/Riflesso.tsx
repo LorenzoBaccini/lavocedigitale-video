@@ -1,3 +1,4 @@
+import { useSagoma } from "./Pezzo";
 import { schiarisci } from "./stile";
 
 // Il riflesso della luce sui capelli: una falce chiara dello stesso tono, senza contorno, in alto a sinistra della
@@ -6,6 +7,8 @@ import { schiarisci } from "./stile";
 
 /** `d`: le falci gia' posizionate per la pettinatura; il colore lo decide la luminosita' dei capelli. */
 export const Riflesso: React.FC<{ d: string; colore: string }> = ({ d, colore }) => {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  if (useSagoma()) return null;
   const n = parseInt(colore.slice(1), 16);
   const luce = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
   return <path d={d} fill={schiarisci(colore, luce < 0.25 ? 0.32 : 0.42)} />;

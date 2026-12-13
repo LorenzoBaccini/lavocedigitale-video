@@ -28,7 +28,7 @@ export const CapelliCorti: React.FC<{ vista: Vista; colore: string }> = ({ vista
   const d = vista === "profilo" ? PROFILO : FRONTE;
   return (
     <g transform={vista === "tre4" ? "translate(6 0) scale(1.03 1)" : undefined}>
-      <Pezzo d={d} fill={colore} ombra="M -140 -40 L 140 -40 L 140 20 L -140 20 Z M 60 -200 L 140 -200 L 140 20 L 60 20 Z" fitta />
+      <Pezzo d={d} fill={colore} ombra="M -140 -40 L 140 -40 L 140 20 L -140 20 Z" fitta />
       <path d={RICCI[vista]} {...riga(TRATTO * 0.5)} />
       {/* sui ricci la luce si spezza: tante piccole falci in cima ai riccioli invece di una sola */}
       <Riflesso d={[[-46, -132], [-6, -142], [-62, -104], [-24, -112]].map(([x, y]) => falce(x, y + 14, 14, 12, 60, 150, 5)).join(" ")} colore={colore} />

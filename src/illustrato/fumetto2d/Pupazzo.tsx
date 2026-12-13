@@ -17,6 +17,7 @@ import type { Pettinatura } from "./Testa";
 import type { Detta } from "./boccaVoce";
 import { boccaDallaVoce } from "./boccaVoce";
 import { SEDUTO } from "./GambeSedute";
+import { ConLuce, ConSagoma } from "./Pezzo";
 import { ConScala, SCALA_TESTA } from "./stile";
 import { Testa } from "./Testa";
 import type { ColoriViso, Vista } from "./Viso";
@@ -186,7 +187,9 @@ export const Pupazzo: React.FC<{
     (v === "profilo" ? 1 : 0.4);
   // i capelli lunghi pendono: restano quasi a piombo quando la testa si piega, ondeggiano piano e col passo
   const ondeggia = -(testa + r.testaNo * 20) * 0.7 + 1.2 * Math.sin(f / 15 + (seme % 7)) + passo * 4;
-  const posto = `rotate(${testa + r.testaNo * 20} 0 ${COLLO}) translate(${v === "profilo" ? 8 : 0} ${OCCHI + r.petto * 120}) scale(${TESTA})`;
+  // ognuno tiene la testa appena inclinata a modo suo: nessuno sta dritto come un manichino
+  const inclina = v === "profilo" ? 0 : ((seme % 5) - 2) * 1.6;
+  const posto = `rotate(${testa + r.testaNo * 20 + inclina} 0 ${COLLO}) translate(${v === "profilo" ? 8 : 0} ${OCCHI + r.petto * 120}) scale(${TESTA})`;
   const testaIn = (strato: "dietro" | "davanti") => (
     <g transform={posto}>
       {/* la testa (calotta e viso, non i capelli lunghi) e' una zona vietata ai cartelli: `data-ingombro` la fa misurare dal controllo d'impaginazione */}
@@ -213,6 +216,7 @@ export const Pupazzo: React.FC<{
   // in piedi e fermi il peso passa piano da un piede all'altro: il corpo dondola attorno ai piedi
   const dondola = seduto || passo ? 0 : 0.5 * Math.sin(f / 45 + (seme % 11));
   return (
+    <ConLuce verso={specchio ? -1 : 1}>
     <g transform={specchio ? "scale(-1 1)" : undefined}>
       {/* l'ombra sul pavimento, sotto i piedi */}
       <ellipse cx={seduto && v === "profilo" ? 170 : 0} cy={4} rx={170} ry={28} fill="url(#retinoFitto)" />
@@ -220,6 +224,25 @@ export const Pupazzo: React.FC<{
       <g
         transform={`translate(0 ${(seduto ? SEDUTO : 0) - ANCA * (1 - Math.cos((passo * PASSO_GRADI * Math.PI) / 180))}) rotate(${dondola})`}
       >
+        {/* la sagoma: lo stesso pupazzo tutto d'inchiostro col tratto largo (le regole `.sagoma` in `Retini`), sotto quello
+            vero. Il contorno esterno viene piu' grosso delle righe interne, come una linea a pennino che preme sul bordo;
+            disegnata cosi' costa un terzo di un filtro che allarga l'alfa */}
+        <g className="sagoma">
+          <ConSagoma>
+        {testaIn("dietro")}
+        <Corpo
+          vista={v}
+          v={vestiti}
+          sinistro={inGrembo(mescolaBraccio(a.sinistro, b.sinistro, p.t), seduto, v)}
+          destro={batte(inGrembo(mescolaBraccio(destroIn(a, v), destroIn(b, v), p.t), seduto, v))}
+          respiro={r.petto * 120}
+          passo={passo}
+          seduto={seduto}
+          sedia={sedia}
+        />
+        {testaIn("davanti")}
+          </ConSagoma>
+        </g>
         {testaIn("dietro")}
         <Corpo
           vista={v}
@@ -234,5 +257,6 @@ export const Pupazzo: React.FC<{
         {testaIn("davanti")}
       </g>
     </g>
+    </ConLuce>
   );
 };

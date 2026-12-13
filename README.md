@@ -210,6 +210,21 @@ del cast è la composizione `tavola-cast`.
   polso che faceva sembrare il personaggio un manichino. Giù le dita sono accostate con le righe fra l'una e l'altra e il
   pollice accennato; aperte hanno lunghezze diverse. Col telefono chi guarda vede il retro (custodia con bordo e
   fotocamera) e la mano lo stringe: il palmo copre la parte bassa del dorso e le dita lo attraversano fino al bordo.
+- **Resa dei personaggi** (13 dicembre 2026, `Pezzo.tsx`, `stile.tsx`): il volume è automatico. Ogni forma di un pupazzo
+  viene ridisegnata spostata verso la luce (da sinistra in alto): dove la copia non arriva resta una falce col tono
+  d'ombra del colore (scurito verso un prugna, `tonoOmbra`), e una lama di luce (`tonoLuce`) sul bordo opposto. Le ombre
+  disegnate a mano (sotto i capelli, fra le gambe) sono il tono velato di retino; la barba è solo retino (`grana`). Un
+  pupazzo specchiato rovescia la luce (`ConLuce`), così resta da sinistra; nel set (fuori dai pupazzi) le forme restano
+  piatte col retino di prima. La **sagoma**: sotto ogni pupazzo lo stesso pupazzo in inchiostro col tratto largo
+  (`.sagoma` in `Retini`, `ConSagoma`), così il contorno esterno è più grosso delle righe interne (`TRATTO` 5.6, sagoma
+  +3.4 per lato); nella sagoma si disegnano solo le forme marcate `SAGOMATO`, il resto è `display: none`. Un filtro
+  che allargava l'alfa costava il triplo di render. Braccia con i muscoli (`arto` in `forme.ts`: omero gonfio sotto la
+  manica, avambraccio pieno al gomito e stretto al polso), collo pieno che si apre sulle spalle, pieghe della maglia e
+  della manica, testa appena inclinata a modo di ognuno. Occhi con l'anello scuro dell'iride, la metà di sotto più
+  chiara, due riflessi e l'ombra della palpebra sul bianco; palpebra e riga del naso a spessore variabile, narici,
+  labbro di sotto colorato. Gli id dei ritagli hanno un trattino prima di ogni suffisso: `useId` genera anche id che
+  finiscono in lettere, e `r1` + `l` collideva con `r1l` (forme intere sparite).
+  Render di un video medio (585 frame, swangle, 2 processi): +21% (161 s contro 134 s sul Mac).
 - **Volti e capelli**: riflesso chiaro sui capelli (`Riflesso.tsx`, a falci, a tocchi sui ricci, più acceso sui capelli
   scuri), più ciocche sul caschetto e più riccioli sui ricci; guance rosate, sopracciglia a pennellata piena, ombra a
   retino sul naso, l'ombra della fronte che segue l'attaccatura invece di una fascia dritta, le ciglia per Bea e Anna
@@ -595,6 +610,9 @@ Le coppie dello stesso stile con un gancio diverso cadono a cavallo della soglia
 | regia diversa | 12 | 0.248–0.325 |
 | stesso copione, solo il gancio diverso | 2 | 0.000 |
 | stesso copione, tentativo 2 e 3 | 4 | 0.127–0.255 |
+
+Ricontrollata coi personaggi del 13 dicembre (volume e sagoma): stessa regia 0.100–0.235, regia diversa 0.250–0.303;
+la soglia resta 0.25.
 
 Con 0.32 quasi ogni coppia fumetto stava sotto: in produzione i video dal 4 al 12 dicembre erano a 0.31, 0.25, 0.21.
 `SOGLIA_FUMETTO` 0.25 sta fra le due classi, con un margine minimo: in produzione set e cast cambiano col contesto e

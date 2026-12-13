@@ -18,7 +18,7 @@ export const CapelliCaschetto: React.FC<{ vista: Vista; colore: string }> = ({ v
   const k = vista === "profilo" ? "profilo" : "fronte";
   return (
     <g transform={vista === "tre4" ? "translate(4 0) scale(1.02 1)" : undefined}>
-      <Pezzo d={k === "profilo" ? PROFILO : FRONTE} fill={colore} ombra="M -140 -50 L 140 -50 L 140 -34 L -140 -34 Z M 60 -200 L 140 -200 L 140 80 L 60 80 Z" fitta />
+      <Pezzo d={k === "profilo" ? PROFILO : FRONTE} fill={colore} ombra="M -140 -50 L 140 -50 L 140 -34 L -140 -34 Z" fitta />
       <path d={RIGHE[k]} {...riga(TRATTO * 0.45)} />
       <Riflesso d={k === "profilo" ? `${falce(-20, -60, 74, 92, 80, 150, 14)} ${falce(-20, -60, 74, 92, 160, 200, 8)}` : `${falce(0, -60, 90, 92, 104, 156, 16)} ${falce(0, -60, 90, 92, 62, 84, 9)}`} colore={colore} />
     </g>

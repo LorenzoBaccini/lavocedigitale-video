@@ -9,6 +9,26 @@ export const capsula = (lungo: number, w0: number, w1: number) =>
   `M ${f(-w0 / 2)} 0 L ${f(-w1 / 2)} ${f(lungo)} Q 0 ${f(lungo + w1 * 0.55)} ${f(w1 / 2)} ${f(lungo)} L ${f(w0 / 2)} 0 Q 0 ${f(-w0 * 0.55)} ${f(-w0 / 2)} 0 Z`;
 
 /**
+ * Un arto vero (braccio, avambraccio): scende da (0,0) per `lungo`, largo `w0` in cima, si gonfia fino a `wMax` a `dove`
+ * (0..1) della lunghezza, come un muscolo, e si stringe a `w1` in fondo; le punte tonde. Il lato `asimmetria` (-1..1)
+ * gonfia di piu' il lato esterno, come il bicipite o il muscolo dell'avambraccio.
+ */
+export function arto(lungo: number, w0: number, wMax: number, dove: number, w1: number, asimmetria = 0.3): string {
+  const y = lungo * dove;
+  const fuori = (wMax / 2) * (1 + asimmetria * 0.35);
+  const dentro = (wMax / 2) * (1 - asimmetria * 0.35);
+  return [
+    `M ${f(-w0 / 2)} 0`,
+    `C ${f(-w0 / 2 - 2)} ${f(y * 0.5)} ${f(-dentro)} ${f(y * 0.6)} ${f(-dentro)} ${f(y)}`,
+    `C ${f(-dentro)} ${f(y + (lungo - y) * 0.45)} ${f(-w1 / 2)} ${f(lungo - (lungo - y) * 0.25)} ${f(-w1 / 2)} ${f(lungo)}`,
+    `Q 0 ${f(lungo + w1 * 0.55)} ${f(w1 / 2)} ${f(lungo)}`,
+    `C ${f(w1 / 2)} ${f(lungo - (lungo - y) * 0.25)} ${f(fuori)} ${f(y + (lungo - y) * 0.45)} ${f(fuori)} ${f(y)}`,
+    `C ${f(fuori)} ${f(y * 0.6)} ${f(w0 / 2 + 2)} ${f(y * 0.5)} ${f(w0 / 2)} 0`,
+    `Q 0 ${f(-w0 * 0.55)} ${f(-w0 / 2)} 0 Z`,
+  ].join(" ");
+}
+
+/**
  * Un contorno ondulato per i capelli: passa per i punti dati e fra uno e l'altro si gonfia in fuori (a sinistra del
  * verso di percorrenza) di `gonfio`, come una ciocca. `chiuso` riunisce l'ultimo punto al primo.
  */

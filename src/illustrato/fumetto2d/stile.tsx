@@ -1,12 +1,17 @@
 import { createContext, useContext } from "react";
 
-// Lo stile del fumetto 2D: contorno nero pieno, colori piatti, ombre a retino di puntini.
+// Lo stile del fumetto 2D: inchiostro a spessore variabile (sagoma esterna piu' grossa delle righe interne), colori
+// piatti con l'ombra a due toni (cel shading, luce da sinistra in alto) e un velo di retino nelle ombre.
 
 export const INCHIOSTRO = "#151515";
-export const TRATTO = 6.5;
+export const TRATTO = 5.6;
+/** Quanto la sagoma esterna sporge oltre il contorno delle forme. */
+export const SAGOMA = 3.4;
 
 /** Le proprieta' di ogni forma contornata: tratto nero tondo agli angoli. */
-export const contorno = (fill: string, spessore = TRATTO) => ({ fill, stroke: INCHIOSTRO, strokeWidth: spessore, strokeLinejoin: "round" as const, strokeLinecap: "round" as const });
+export const contorno = (fill: string, spessore = TRATTO) => ({ fill, stroke: INCHIOSTRO, strokeWidth: spessore, strokeLinejoin: "round" as const, strokeLinecap: "round" as const, ...SAGOMATO });
+/** Segna un elemento che fa parte della sagoma del pupazzo: nella sagoma (vedi `Pupazzo`) tutto il resto non si disegna. */
+export const SAGOMATO = { "data-s": 1 } as const;
 
 /** Il colore `hex` mescolato col bianco per `t` (0..1): i riflessi dei capelli, sempre dello stesso tono. */
 export function schiarisci(hex: string, t: number): string {
@@ -14,6 +19,18 @@ export function schiarisci(hex: string, t: number): string {
   const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * t));
   return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
+
+const mescolaHex = (hex: string, con: string, t: number): string => {
+  const a = parseInt(hex.slice(1), 16);
+  const b = parseInt(con.slice(1), 16);
+  const c = [16, 8, 0].map((k) => Math.round(((a >> k) & 255) + ((((b >> k) & 255) - ((a >> k) & 255)) * t)));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+};
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Il tono d'ombra di un colore: scurito verso un viola freddo, come l'ombra di una luce calda. Non hex: null. */
+export const tonoOmbra = (hex: string, t = 0.3): string | null => (HEX.test(hex) ? mescolaHex(hex, "#5a2848", t) : null);
+/** Il tono di luce di un colore: schiarito verso un crema caldo. */
+export const tonoLuce = (hex: string, t = 0.28): string | null => (HEX.test(hex) ? mescolaHex(hex, "#fff6e2", t) : null);
 
 /** Le righe interne (pieghe, dita, ciglia): solo tratto. */
 export const riga = (spessore = TRATTO * 0.6) => ({ fill: "none", stroke: INCHIOSTRO, strokeWidth: spessore, strokeLinejoin: "round" as const, strokeLinecap: "round" as const });
@@ -40,6 +57,9 @@ export const useRetino = () => {
  */
 export const Retini: React.FC = () => (
   <defs>
+    {/* la sagoma dei pupazzi (vedi `Pupazzo`): tutto inchiostro, tratto largo quanto il contorno piu' due volte `SAGOMA`;
+        il riquadro del volto per il controllo d'impaginazione non va disegnato */}
+    <style>{`.sagoma, .sagoma * { fill: ${INCHIOSTRO} !important; stroke: ${INCHIOSTRO} !important; stroke-width: ${TRATTO + 2 * SAGOMA}px !important; opacity: 1 !important; fill-opacity: 1 !important; stroke-opacity: 1 !important; } .sagoma *:not(g):not([data-s]) { display: none; }`}</style>
     {Object.entries(SCALE).map(([k, [sx, sy]]) => (
       <g key={k}>
         <pattern id={`retino${k}`} width={7} height={7} patternUnits="userSpaceOnUse" patternTransform={`scale(${1 / sx} ${1 / sy}) rotate(45)`}>

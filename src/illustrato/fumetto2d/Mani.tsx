@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import { capsula } from "./forme";
-import { contorno, riga, TRATTO, useRetino } from "./stile";
+import { contorno, riga, SAGOMATO, TRATTO, useRetino } from "./stile";
 
 export type Mano = "giu" | "aperta" | "telefono";
 /** `contorno`: il tratto doppio sotto i riempimenti, insieme a quello del braccio; `pieno`: i colori e i dettagli sopra. */
@@ -101,7 +101,7 @@ export function ManoFumetto({ tipo, pelle, strato }: { tipo: Mano; pelle: string
   const id = useId().replace(/:/g, "");
   const f = forme(tipo);
   if (strato === "contorno") {
-    return <g>{f.map((p, i) => <path key={i} d={p.d} transform={p.t} {...riga(TRATTO * 2)} />)}</g>;
+    return <g>{f.map((p, i) => <path key={i} d={p.d} transform={p.t} {...riga(TRATTO * 2)} {...SAGOMATO} />)}</g>;
   }
   const riempi = (
     <>

@@ -503,3 +503,14 @@ test("varieta': il video non si apre come uno degli ultimi due e non ricicla i l
 test("la somiglianza delle sequenze confronta i tipi, non i dettagli", () => {
   assert.equal(somiglianza(["gancio:smartphone", "reperto:carta"], ["gancio", "reperto:lucchetto"]), 1);
 });
+
+test("rifiuta una citazione attribuita a La Voce Digitale o all'articolo", () => {
+  const sb = leggi();
+  const i = sb.frasi.findIndex((f: any) => f.scena.tipo !== "chiusura");
+  sb.frasi[i].scena = { tipo: "citazione", testo: "le caselle PEC erano vere, ma violate", fonte: "CERT-AGID" };
+  assert.ok(!(validaStoryboard(sb, "lunga").ok ? [] : (validaStoryboard(sb, "lunga") as any).errori).some((e: string) => e.includes(".fonte")));
+  for (const fonte of ["La Voce Digitale", "LA VOCE DIGITALE", "L'articolo", "La redazione", "lavocedigitale"]) {
+    sb.frasi[i].scena.fonte = fonte;
+    assert.ok(errori(sb).some((e) => e.startsWith(`frasi[${i}].scena.fonte: la citazione`)), fonte);
+  }
+});

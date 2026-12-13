@@ -2,22 +2,18 @@ import { Pezzo } from "./Pezzo";
 import { contorno, riga, TRATTO } from "./stile";
 
 const ROSSO = "#e8553e";
+// a sinistra di chi spiega (x = -250 in VideoFumetto), oltre il suo braccio: nel largo e nel primo piano resta sul bordo
+const TOTEM_X = -505;
 
 /**
  * Lo sportello di una banca o di un ufficio postale, senza marchi: il bancone col vetro e i numeri degli sportelli,
- * il display dell'eliminacode, i manifesti generici, le colonnine della fila, la panca. Il pavimento e' a y = 0.
+ * il totem dell'eliminacode, i manifesti generici, le colonnine della fila, la panca. Il pavimento e' a y = 0.
  */
 export const Sportello: React.FC = () => (
   <g>
     <Pezzo d="M -1800 -2600 L 2400 -2600 L 2400 -60 L -1800 -60 Z" fill="#dfe8d4" ombra="M -1800 -2600 L 2400 -2600 L 2400 -2420 L -1800 -2420 Z" spessore={0} />
     <path d="M -1800 -1000 L 2400 -1000" {...riga(TRATTO * 0.8)} />
     <rect x={-1800} y={-1000} width={4200} height={940} fill="#c7d6be" />
-    {/* il display dell'eliminacode */}
-    <g transform="translate(-700 -2000)">
-      <Pezzo d="M -260 -140 L 260 -140 L 260 140 L -260 140 Z" fill="#2b2e36" />
-      <text x={-150} y={60} fontFamily="Archivo Black, Impact, sans-serif" fontSize={150} fill={ROSSO}>A 42</text>
-      <path d="M 0 -140 L 0 -260" {...riga(TRATTO * 1.2)} />
-    </g>
     {/* i manifesti */}
     {[[-1350, "#f3c03f"], [-1000, "#6fb0c4"]].map(([x, c]) => (
       <g key={x as number} transform={`translate(${x} -1600) rotate(${(x as number) > -1200 ? 2 : -2})`}>
@@ -43,15 +39,26 @@ export const Sportello: React.FC = () => (
       <rect key={x} x={x - 160} y={-900} width={320} height={700} fill="none" {...riga(TRATTO * 0.6)} />
     ))}
     {/* le colonnine della fila col nastro */}
-    {[-1400, -1000, -600].map((x) => (
+    {[-1400, -1000].map((x) => (
       <g key={x}>
         <path d={`M ${x} 0 L ${x} -560`} {...riga(TRATTO * 2.2)} />
         <ellipse cx={x} cy={-4} rx={60} ry={14} {...contorno("#3a3f48")} />
         <circle cx={x} cy={-570} r={22} {...contorno("#3a3f48")} />
       </g>
     ))}
-    <path d="M -1400 -540 Q -1200 -470 -1000 -540 Q -800 -470 -600 -540" fill="none" stroke={ROSSO} strokeWidth={22} strokeLinecap="round" />
-    <path d="M -1400 -540 Q -1200 -470 -1000 -540 Q -800 -470 -600 -540" {...riga(TRATTO * 0.5)} />
+    <path d="M -1400 -540 Q -1200 -470 -1000 -540" fill="none" stroke={ROSSO} strokeWidth={22} strokeLinecap="round" />
+    <path d="M -1400 -540 Q -1200 -470 -1000 -540" {...riga(TRATTO * 0.5)} />
+    {/*
+      il totem dell'eliminacode, a terra alla fine della fila: il numero sta all'altezza delle spalle. Appeso in alto come
+      prima finiva sempre sotto il nastro o sotto il cartello, che occupano la fascia sopra le teste in ogni inquadratura
+    */}
+    <g transform={`translate(${TOTEM_X} 0)`}>
+      <Pezzo d="M -105 0 L 105 0 L 100 -1180 L -100 -1180 Z" fill="#3a3f48" ombra="M 65 0 L 105 0 L 100 -1180 L 62 -1180 Z" />
+      <Pezzo d="M -88 -1150 L 88 -1150 L 88 -1020 L -88 -1020 Z" fill="#2b2e36" />
+      <text x={0} y={-1066} textAnchor="middle" fontFamily="Archivo Black, Impact, sans-serif" fontSize={50} fill={ROSSO}>A 42</text>
+      <Pezzo d="M -50 -880 L 50 -880 L 50 -840 L -50 -840 Z" fill="#fbf6e8" />
+      <path d="M -36 -860 L 36 -860" {...riga(TRATTO * 0.6)} />
+    </g>
     {/* pavimento a lastre */}
     <rect x={-1800} y={-60} width={4200} height={60} {...contorno("#f7f1e4")} />
     <Pezzo d="M -1800 0 L 2400 0 L 2400 900 L -1800 900 Z" fill="#d9d2c3" ombra="M -1800 0 L 2400 0 L 2400 40 L -1800 40 Z" spessore={0} />

@@ -129,7 +129,7 @@ Il campo `tipo` sceglie la scena; i campi con `?` sono facoltativi. `oggetto` è
 | `teaser` | `testo` | il passo che resta nell'articolo |
 | `numero` | `etichetta`, `numero`, `unita?`, `nota?` | una cifra grande |
 | `confronto` | `etichetta`, `a`, `b` (ciascuno `{ titolo, valore }`) | due cose a fronte |
-| `citazione` | `testo`, `fonte` | una frase dell'articolo, riportata alla lettera |
+| `citazione` | `testo`, `fonte` | una frase che l'articolo attribuisce a una fonte (un ente, un'azienda, una testata), riportata alla lettera; `fonte` è chi l'ha detta o scritta, mai La Voce Digitale né «l'articolo»: una frase nostra non è una citazione, e se l'articolo non riporta parole di una fonte si sceglie un'altra scena |
 | `simbolo` | `etichetta`, `simbolo`, `titolo`, `barrato?` | un requisito fisico o uno stato: un pittogramma grande disegnato a tratto, con il titolo sotto; `barrato: true` lo barra a pennarello quando la cosa manca o non va («senza difese», «niente segnale») |
 | `passi` | `etichetta`, `passi` (2-4 di `{ testo, simbolo? }`) | una procedura: i passaggi numerati, nell'ordine in cui si fanno, ciascuno con un pittogramma piccolo facoltativo |
 | `flusso` | `etichetta`, `nodi` (2-3 di `{ testo, simbolo? }`) | una catena di causa ed effetto o un passaggio fra servizi: riquadri collegati da frecce, dal primo all'ultimo, che resta evidenziato; pittogramma facoltativo per ogni nodo |
@@ -521,7 +521,7 @@ Articolo: «Google Maps non trova la tua posizione: il punto blu». Famiglia `sm
       "scena": {
         "tipo": "citazione",
         "testo": "muovi il telefono formando un 8, finché il fascio si restringe e punta dove devi",
-        "fonte": "La guida ufficiale"
+        "fonte": "La guida di Google"
       }
     },
     {

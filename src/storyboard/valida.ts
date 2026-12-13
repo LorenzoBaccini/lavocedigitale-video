@@ -208,6 +208,9 @@ const CONTROLLI: Record<string, (s: Dict, p: string, e: string[]) => void> = {
   citazione: (s, p, e) => {
     testo(s, "testo", p, LIMITI.testoCitazione, e);
     testo(s, "fonte", p, LIMITI.etichetta, e);
+    if (typeof s.fonte === "string" && AUTOCITAZIONE.test(s.fonte)) {
+      e.push(`${p}.fonte: la citazione è di chi l'ha detta o scritta (l'ente, l'azienda, la testata della fonte), mai La Voce Digitale o l'articolo; se l'articolo non riporta una frase di una fonte, scegli un'altra scena`);
+    }
   },
   passi: (s, p, e) => {
     testo(s, "etichetta", p, LIMITI.etichetta, e);
@@ -244,6 +247,8 @@ const CONTROLLI: Record<string, (s: Dict, p: string, e: string[]) => void> = {
   chiusura: () => {},
 };
 
+// una citazione attribuita a noi stessi e' una frase nostra con le virgolette: il cartello finge una fonte che non c'e'
+const AUTOCITAZIONE = /voce\s*digitale|\b(articolo|redazione|noi|nostr[oaie])\b/i;
 const RIMANDI = new Set(["link", "articolo", "articoli"]);
 // engagement bait: Meta abbassa la distribuzione dei video che chiedono di commentare, condividere, taggare o seguire
 const ESCA = /\b(comment[aio]\w*|condivid\w*|tagga\w*|like|iscriviti|segui(ci|mi|teci)|fammi sapere|fatemi sapere|scrivilo|scrivetelo)\b/i;

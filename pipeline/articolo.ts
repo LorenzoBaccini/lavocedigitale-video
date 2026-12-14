@@ -11,7 +11,12 @@ export interface ArticoloVideo {
   testo: string;
   url: string;
   tags: string[];
+  /** che articolo e': decide la fascia del video («CRONACA DIGITALE» o «GUIDA DIGITALE»); assente = cronaca */
+  rubrica?: Rubrica;
 }
+
+export const RUBRICHE = ["cronaca", "guida"] as const;
+export type Rubrica = (typeof RUBRICHE)[number];
 
 const SITO = "https://lavocedigitale.it";
 
@@ -44,8 +49,10 @@ export function validaArticolo(dato: unknown): { ok: true; articolo: ArticoloVid
   if (!Array.isArray(tags) || tags.length > 20 || tags.some((t) => typeof t !== "string" || t.length > 60)) {
     errori.push("tags: al massimo 20 tag di testo");
   }
+  if (d.rubrica !== undefined && !RUBRICHE.includes(d.rubrica as Rubrica)) errori.push("rubrica: cronaca o guida");
   if (errori.length > 0) return { ok: false, errori };
-  return { ok: true, articolo: { slug, titolo, sottotitolo, testo, url, tags: tags as string[] } };
+  const rubrica = d.rubrica as Rubrica | undefined;
+  return { ok: true, articolo: { slug, titolo, sottotitolo, testo, url, tags: tags as string[], ...(rubrica ? { rubrica } : {}) } };
 }
 
 /** Legge e valida l'articolo dal file JSON scritto dal workflow. */

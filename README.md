@@ -671,6 +671,12 @@ node --experimental-strip-types pipeline/render.ts out/<slug>/props.json out/<sl
 
 `--riusa` rifà clip e timing da `voce-originale.mp3` e `allineamento.json` senza chiamare ElevenLabs (le cartelle di prima del format veloce hanno solo `voce.mp3`: lì non funziona).
 
+## La fascia: cronaca o guida
+
+Il nastro segnaletico in apertura e in chiusura dice «CRONACA DIGITALE»; per le guide «GUIDA DIGITALE» (`NASTRO_GUIDA`,
+`src/Notizia.tsx`). Lo decide il campo `rubrica` dell'articolo (`"cronaca"` o `"guida"`, assente = cronaca), che il sito
+manda dal 14 dicembre 2026, quando anche le guide hanno il video: guida è ogni articolo che non è una notizia.
+
 ## Rifare un video già pubblicato, con un copione scritto a mano
 
 Quando un copione esce male, il video si rifà dal workflow con due input:

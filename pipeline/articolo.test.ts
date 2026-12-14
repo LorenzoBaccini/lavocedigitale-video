@@ -65,3 +65,9 @@ test("leggiArticolo legge il file e lancia un errore leggibile", () => {
   writeFileSync(file, JSON.stringify({ ...buono, slug: "A" }));
   assert.throws(() => leggiArticolo(file), /articolo non valido: slug/);
 });
+
+test("la rubrica e' cronaca o guida; assente resta assente (vale cronaca)", () => {
+  assert.deepEqual(validaArticolo({ ...buono, rubrica: "guida" }), { ok: true, articolo: { ...buono, rubrica: "guida" } });
+  assert.deepEqual(validaArticolo({ ...buono, rubrica: "cronaca" }), { ok: true, articolo: { ...buono, rubrica: "cronaca" } });
+  assert.deepEqual(errori({ ...buono, rubrica: "seo" }), ["rubrica: cronaca o guida"]);
+});

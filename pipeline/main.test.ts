@@ -674,3 +674,12 @@ test("copione scritto a mano: la sua durata vince su quella della variante e il 
     assert.ok(esito.righe.includes("Copione: scritto a mano, senza rilettura"));
   }
 });
+
+test("una guida arriva al render con la fascia della guida; una notizia no", async () => {
+  const g = finte({ leggiArticolo: async () => ({ ...articolo, rubrica: "guida" }) });
+  await eseguiPipeline(SLUG, { prova: true }, g.dip);
+  assert.equal((g.chiamate.render[0][0] as PropsNotizia).guida, true);
+  const n = finte();
+  await eseguiPipeline(SLUG, { prova: true }, n.dip);
+  assert.equal((n.chiamate.render[0][0] as PropsNotizia).guida, undefined);
+});

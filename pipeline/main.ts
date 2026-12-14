@@ -239,7 +239,8 @@ async function produci(slug: string, opz: Opzioni, dip: Dipendenze, esito: Esito
 
   // 1 = testi a corpo pieno; il controllo puo' chiedere di stringerli (`SCALE_TESTO`) prima di rinunciare
   let scalaTesto = 1;
-  const conVariante = (v: Variante): PropsNotizia => ({ storyboard, timing, audioBase: p.audioBase, variante: v, ...(scalaTesto < 1 ? { scalaTesto } : {}) });
+  const guida = articolo.rubrica === "guida";
+  const conVariante = (v: Variante): PropsNotizia => ({ storyboard, timing, audioBase: p.audioBase, variante: v, ...(scalaTesto < 1 ? { scalaTesto } : {}), ...(guida ? { guida } : {}) });
   dip.generaSuoni();
   let problemi = await dip.controllaImpaginazione(conVariante(variante));
   // un testo che sfora costa una voce gia' pagata: si rimpiccioliscono i testi e si riprova, prima di cambiare aspetto o saltare

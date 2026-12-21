@@ -5,9 +5,9 @@ import { join, resolve } from "node:path";
 import type { Frase, Storyboard } from "../src/storyboard/tipi.ts";
 import { TAG_TONO } from "../src/storyboard/tipi.ts";
 import { FPS } from "../src/theme.ts";
-import type { Timing } from "../src/timing.ts";
+import type { ParolaTempo, Timing } from "../src/timing.ts";
 import { problemiTiming } from "../src/timing.ts";
-import type { Allineamento } from "./allineamento.ts";
+import type { Allineamento, ParolaAllineata } from "./allineamento.ts";
 import { accelera, frasiDaParole, paroleDaAllineamento, tagliFrasi } from "./allineamento.ts";
 import { inviluppo } from "./inviluppo.ts";
 import { èPrincipale } from "./principale.ts";
@@ -94,6 +94,17 @@ async function campioni(mp3: string): Promise<Float32Array> {
   return new Float32Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 4));
 }
 
+/**
+ * Le parole in secondi relativi alla clip, tagliate alla sua durata: l'allineamento accelerato puo' finire
+ * qualche millisecondo dopo l'mp3 ricodificato, e l'ultima parola sforerebbe la clip.
+ */
+export const paroleNellaClip = (parole: ParolaAllineata[], inizio: number, secondi: number): ParolaTempo[] =>
+  parole.map((p) => ({
+    t: p.testo,
+    da: Math.min(arrotonda(p.inizio - inizio), secondi),
+    a: Math.min(arrotonda(p.fine - inizio), secondi),
+  }));
+
 /** Il copione per ElevenLabs: ogni frase con il tag del suo tono davanti. */
 export const testoVoce = (frasi: Pick<Frase, "testo" | "tono">[]): string =>
   frasi.map((f) => [TAG_TONO[f.tono ?? "deciso"], f.testo].filter(Boolean).join(" ")).join(" ");
@@ -119,11 +130,12 @@ export async function scriviVoce(audio: Buffer, grezzo: Allineamento, frasi: str
     const [inizio, fine] = [confini[i], confini[i + 1]];
     const file = `s${i}.wav`;
     await ffmpeg(argomentiTaglio(mp3, join(cartella, file), inizio, fine));
+    const secondi = arrotonda(fine - inizio + CODA_S);
     clips.push({
       file,
-      secondi: arrotonda(fine - inizio + CODA_S),
+      secondi,
       inviluppo: inviluppo(pcm.subarray(Math.round(inizio * SR), Math.round(fine * SR)), SR, Math.round(CODA_S * SR), FPS),
-      parole: parole.map((p) => ({ t: p.testo, da: arrotonda(p.inizio - inizio), a: arrotonda(p.fine - inizio) })),
+      parole: paroleNellaClip(parole, inizio, secondi),
     });
   }
 

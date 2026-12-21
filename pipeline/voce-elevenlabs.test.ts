@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { argomentiTaglio, chiaveElevenLabs, chiediAElevenLabs, MODELLO, RITMO, STABILITA, testoVoce, VOCE_ID } from "./voce-elevenlabs.ts";
+import { argomentiTaglio, chiaveElevenLabs, chiediAElevenLabs, MODELLO, paroleNellaClip, RITMO, STABILITA, testoVoce, VOCE_ID } from "./voce-elevenlabs.ts";
 
 const CHIAVE = "sk_finta_123";
 const ALLINEAMENTO = { characters: ["a"], character_start_times_seconds: [0], character_end_times_seconds: [0.1] };
@@ -78,4 +78,13 @@ test("il testo per la voce mette il tag del tono davanti a ogni frase; deciso e 
 test("stabilita' creative, la piu' espressiva, e voce a 1,1x", () => {
   assert.equal(STABILITA, 0);
   assert.equal(RITMO, 1.1);
+});
+
+test("le parole passano in secondi della clip, e chi sfora la fine dell'audio viene tagliato alla clip", () => {
+  // Caso del 21/12: l'ultima parola finiva a 28,805 s, l'mp3 accelerato durava 28,7998 s.
+  const parole = [{ testo: "casse", inizio: 27.986, fine: 28.223 }, { testo: "sbagliate?", inizio: 28.271, fine: 28.805 }];
+  assert.deepEqual(paroleNellaClip(parole, 26.072, 2.728), [
+    { t: "casse", da: 1.914, a: 2.151 },
+    { t: "sbagliate?", da: 2.199, a: 2.728 },
+  ]);
 });
